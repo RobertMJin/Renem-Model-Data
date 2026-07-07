@@ -1,0 +1,4 @@
+.venv
+georef/*
+.DS_Store
+areas/__pycache__/*
