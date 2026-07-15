@@ -2,3 +2,5 @@
 georef/*
 .DS_Store
 areas/__pycache__/*
+*.laz
+*__pycache__/*

@@ -10,7 +10,7 @@ import geopandas as gpd
 import numpy as np
 from shapely.geometry import box
 
-from areas.common import CRS_UTM, CRS_WGS84, load_export
+from areas.common import CRS_UTM, CRS_WGS84, grid_dir, load_export
 from areas.registry import list_layers
 
 ROOT = Path(__file__).resolve().parent
@@ -149,7 +149,7 @@ def main() -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        help="output GeoJSON path (default: georef/exports/<layer>/grid_<size>m.geojson)",
+        help="output GeoJSON path (default: georef/exports/<layer>/grid_<size>m/grid_<size>m.geojson)",
     )
     args = parser.parse_args()
 
@@ -165,10 +165,11 @@ def main() -> None:
     if args.out:
         out_path = args.out
     elif args.layer:
-        out_path = args.exports / args.layer / f"grid_{int(args.cell_size)}m.geojson"
+        out_dir = grid_dir(args.exports, args.layer, args.cell_size)
+        out_path = out_dir / f"grid_{int(args.cell_size)}m.geojson"
     else:
         stem = args.shape.stem if args.shape else "grid"
-        out_path = args.exports / f"{stem}_grid_{int(args.cell_size)}m.geojson"
+        out_path = args.exports / f"{stem}_grid_{int(args.cell_size)}m" / f"{stem}_grid_{int(args.cell_size)}m.geojson"
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     grid.to_crs(CRS_WGS84).to_file(out_path, driver="GeoJSON")

@@ -9,7 +9,8 @@ from pathlib import Path
 import geopandas as gpd
 from shapely.geometry import box
 
-CRS_UTM = "EPSG:26910"
+CRS_ALBERS = "EPSG:3310"  # California Albers — metric projected CRS for HRU centroids
+CRS_UTM = CRS_ALBERS  # alias used by grid generation
 CRS_WGS84 = "EPSG:4326"
 
 
@@ -95,8 +96,12 @@ def load_export(out_root: Path, layer_id: str, artifact: str = "boundary") -> gp
     return gpd.read_file(path)
 
 
+def grid_dir(out_root: Path, layer_id: str, cell_size: int = 120) -> Path:
+    return out_root / layer_id / f"grid_{int(cell_size)}m"
+
+
 def grid_path(out_root: Path, layer_id: str, cell_size: int = 120) -> Path:
-    return out_root / layer_id / f"grid_{int(cell_size)}m.geojson"
+    return grid_dir(out_root, layer_id, cell_size) / f"grid_{int(cell_size)}m.geojson"
 
 
 def load_grid(out_root: Path, layer_id: str, cell_size: int = 120) -> gpd.GeoDataFrame:
@@ -104,5 +109,110 @@ def load_grid(out_root: Path, layer_id: str, cell_size: int = 120) -> gpd.GeoDat
     if not path.exists():
         raise FileNotFoundError(
             f"Missing {path}. Run: python generate_grid.py --layer {layer_id} --cell-size {cell_size}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_dir(out_root: Path, layer_id: str, cell_size: int = 120) -> Path:
+    return out_root / layer_id / f"hru_{int(cell_size)}m"
+
+
+def hru_path(out_root: Path, layer_id: str, cell_size: int = 120) -> Path:
+    return hru_dir(out_root, layer_id, cell_size) / f"hru_{int(cell_size)}m.geojson"
+
+
+def load_hrus(out_root: Path, layer_id: str, cell_size: int = 120) -> gpd.GeoDataFrame:
+    path = hru_path(out_root, layer_id, cell_size)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python generate_hrus.py --layer {layer_id} --cell-size {cell_size}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_crops_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2023,
+) -> Path:
+    return (
+        hru_dir(out_root, layer_id, cell_size)
+        / f"hru_{int(cell_size)}m_with_crops_{year}.geojson"
+    )
+
+
+def load_hru_crops(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2023,
+) -> gpd.GeoDataFrame:
+    path = hru_crops_path(out_root, layer_id, cell_size, year)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python assign_crops.py --layer {layer_id} --year {year}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_elevation_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> Path:
+    return (
+        hru_dir(out_root, layer_id, cell_size)
+        / f"hru_{int(cell_size)}m_with_elevation.geojson"
+    )
+
+
+def load_hru_elevation(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> gpd.GeoDataFrame:
+    path = hru_elevation_path(out_root, layer_id, cell_size)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python assign_elevation.py --layer {layer_id}"
+        )
+    return gpd.read_file(path)
+
+
+def soils_dir(out_root: Path, layer_id: str) -> Path:
+    return out_root / layer_id / "soils"
+
+
+def soils_path(out_root: Path, layer_id: str) -> Path:
+    return soils_dir(out_root, layer_id) / "hydrologic_soil_groups.geojson"
+
+
+def load_soils(out_root: Path, layer_id: str) -> gpd.GeoDataFrame:
+    path = soils_path(out_root, layer_id)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python extract_soils.py --layer {layer_id}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_soils_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> Path:
+    return hru_dir(out_root, layer_id, cell_size) / f"hru_{int(cell_size)}m_with_soils.geojson"
+
+
+def load_hru_soils(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> gpd.GeoDataFrame:
+    path = hru_soils_path(out_root, layer_id, cell_size)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python assign_soils.py --layer {layer_id}"
         )
     return gpd.read_file(path)
