@@ -4,3 +4,4 @@ georef/*
 areas/__pycache__/*
 *.laz
 *__pycache__/*
+/tests/*

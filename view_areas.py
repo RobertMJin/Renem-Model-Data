@@ -12,8 +12,12 @@ from areas.common import (
     CRS_WGS84,
     load_export,
     load_grid,
+    load_hru_cn,
+    load_hru_crop_demand,
+    load_hru_crop_return,
     load_hru_crops,
     load_hru_elevation,
+    load_hru_flow,
     load_hru_soils,
 )
 from areas.registry import list_layers
@@ -25,6 +29,8 @@ DEFAULT_MAP = DEFAULT_OUT / "areas_map.html"
 DEFAULT_LAYERS = ["dwr_gsa_pajaro", "dwr_gsa_pajaro_hru_crops"]
 DEFAULT_GRID_CELL_SIZE = 120
 DEFAULT_CROP_YEAR = 2023
+DEFAULT_ETO_YEAR = 2025
+DEFAULT_CROP_RETURN_YEAR = 2024
 
 HRU_COMMON_FIELDS = [
     "hru_id",
@@ -53,6 +59,54 @@ HRU_SOIL_FIELDS = HRU_COMMON_FIELDS + [
     "soil_group_count",
 ]
 
+HRU_FLOW_FIELDS = HRU_COMMON_FIELDS + [
+    "flow_dir",
+    "flow_to_hru_id",
+    "flow_drop_m",
+    "flow_from_hru_ids",
+    "flow_from_count",
+    "is_sink",
+    "is_source",
+]
+
+HRU_CN_FIELDS = HRU_COMMON_FIELDS + [
+    "dwr_crop_code",
+    "cn_cover",
+    "cn_source_table",
+    "cn_hsg",
+    "CN_s",
+    "S_s_inch",
+    "CN_l",
+    "S_l_inch",
+    "cn_status",
+]
+
+HRU_CROP_DEMAND_FIELDS = HRU_COMMON_FIELDS + [
+    "crop_label",
+    "dwr_crop_code",
+    "hru_area_m2",
+    "eto_year",
+    "eto_annual_mm",
+    "eto_valid_days",
+    "eto_spatial_support",
+    "eto_status",
+    "kc",
+    "etc_annual_mm",
+    "crop_demand_m3",
+    "crop_demand_acre_ft",
+    "crop_demand_status",
+]
+
+HRU_CROP_RETURN_FIELDS = HRU_COMMON_FIELDS + [
+    "crop_label",
+    "crop_return_proxy",
+    "crop_return_report_year",
+    "gross_return_usd_per_acre",
+    "gross_return_usd",
+    "crop_return_basis",
+    "crop_return_status",
+]
+
 
 @dataclass
 class LayerSpec:
@@ -62,6 +116,7 @@ class LayerSpec:
     kind: str = "polygon"
     grid_cell_size: int | None = None
     crop_year: int | None = None
+    data_year: int | None = None
     explore_kwargs: dict | None = None
     plot_kwargs: dict | None = None
 
@@ -189,10 +244,100 @@ LAYER_REGISTRY: dict[str, LayerSpec] = {
             "legend": True,
         },
     ),
+    "dwr_gsa_pajaro_hru_flow": LayerSpec(
+        layer_id="dwr_gsa_pajaro",
+        artifact="hru_flow",
+        grid_cell_size=DEFAULT_GRID_CELL_SIZE,
+        display_name="DWR GSA HRU D8 flow direction",
+        kind="hru_flow",
+        explore_kwargs={
+            "column": "flow_dir",
+            "cmap": "twilight",
+            "categorical": True,
+            "legend": True,
+            "style_kwds": {"fillOpacity": 0.8, "weight": 0.15},
+        },
+        plot_kwargs={
+            "column": "flow_dir",
+            "cmap": "twilight",
+            "categorical": True,
+            "edgecolor": "none",
+            "legend": True,
+        },
+    ),
+    "dwr_gsa_pajaro_hru_cn": LayerSpec(
+        layer_id="dwr_gsa_pajaro",
+        artifact="hru_cn",
+        grid_cell_size=DEFAULT_GRID_CELL_SIZE,
+        display_name="DWR GSA HRU curve number",
+        kind="hru_cn",
+        explore_kwargs={
+            "column": "CN_s",
+            "cmap": "YlOrRd",
+            "legend": True,
+            "style_kwds": {"fillOpacity": 0.8, "weight": 0.15},
+        },
+        plot_kwargs={
+            "column": "CN_s",
+            "cmap": "YlOrRd",
+            "edgecolor": "none",
+            "legend": True,
+        },
+    ),
+    "dwr_gsa_pajaro_hru_crop_demand": LayerSpec(
+        layer_id="dwr_gsa_pajaro",
+        artifact="hru_crop_demand",
+        grid_cell_size=DEFAULT_GRID_CELL_SIZE,
+        data_year=DEFAULT_ETO_YEAR,
+        display_name="DWR GSA HRU annual crop water demand (acre-ft)",
+        kind="hru_crop_demand",
+        explore_kwargs={
+            "column": "crop_demand_acre_ft",
+            "cmap": "Blues",
+            "legend": True,
+            "style_kwds": {"fillOpacity": 0.8, "weight": 0.15},
+        },
+        plot_kwargs={
+            "column": "crop_demand_acre_ft",
+            "cmap": "Blues",
+            "edgecolor": "none",
+            "legend": True,
+        },
+    ),
+    "dwr_gsa_pajaro_hru_crop_return": LayerSpec(
+        layer_id="dwr_gsa_pajaro",
+        artifact="hru_crop_return",
+        grid_cell_size=DEFAULT_GRID_CELL_SIZE,
+        data_year=DEFAULT_CROP_RETURN_YEAR,
+        display_name="DWR GSA HRU gross crop value (USD)",
+        kind="hru_crop_return",
+        explore_kwargs={
+            "column": "gross_return_usd",
+            "cmap": "YlGn",
+            "legend": True,
+            "style_kwds": {"fillOpacity": 0.8, "weight": 0.15},
+        },
+        plot_kwargs={
+            "column": "gross_return_usd",
+            "cmap": "YlGn",
+            "edgecolor": "none",
+            "legend": True,
+        },
+    ),
 }
 
 
-HRU_ATTR_KINDS = frozenset({"hru_crops", "hru_elevation", "hru_soils"})
+HRU_ATTR_KINDS = frozenset(
+    {
+        "hru_crops",
+        "hru_elevation",
+        "hru_soils",
+        "hru_flow",
+        "hru_cn",
+        "hru_crop_demand",
+        "hru_crop_return",
+    }
+)
 
 
 def registry_keys() -> list[str]:
@@ -230,6 +375,33 @@ def _prepare_hru_soils(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return gdf[keep]
 
 
+def _prepare_hru_flow(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Flow module only: D8 child, parents, and sink/source flags."""
+    gdf = gdf.copy()
+    if "flow_dir" in gdf.columns:
+        gdf["flow_dir"] = gdf["flow_dir"].fillna("sink")
+    keep = [c for c in HRU_FLOW_FIELDS if c in gdf.columns] + ["geometry"]
+    return gdf[keep]
+
+
+def _prepare_hru_cn(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Curve-number module only: CN, retention, and mapping metadata."""
+    keep = [c for c in HRU_CN_FIELDS if c in gdf.columns] + ["geometry"]
+    return gdf[keep]
+
+
+def _prepare_hru_crop_demand(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Crop-demand module: annual ETo, Kc, ETc, and volume."""
+    keep = [c for c in HRU_CROP_DEMAND_FIELDS if c in gdf.columns] + ["geometry"]
+    return gdf[keep]
+
+
+def _prepare_hru_crop_return(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Crop-return module: county gross-value proxy and HRU extrapolation."""
+    keep = [c for c in HRU_CROP_RETURN_FIELDS if c in gdf.columns] + ["geometry"]
+    return gdf[keep]
+
+
 def _module_attr_columns(kind: str, gdf: gpd.GeoDataFrame) -> list[str]:
     if kind == "hru_crops":
         wanted = ["dominant_crop"]
@@ -237,6 +409,18 @@ def _module_attr_columns(kind: str, gdf: gpd.GeoDataFrame) -> list[str]:
         wanted = [c for c in HRU_ELEVATION_FIELDS if c not in HRU_COMMON_FIELDS]
     elif kind == "hru_soils":
         wanted = [c for c in HRU_SOIL_FIELDS if c not in HRU_COMMON_FIELDS]
+    elif kind == "hru_flow":
+        wanted = [c for c in HRU_FLOW_FIELDS if c not in HRU_COMMON_FIELDS]
+    elif kind == "hru_cn":
+        wanted = [c for c in HRU_CN_FIELDS if c not in HRU_COMMON_FIELDS]
+    elif kind == "hru_crop_demand":
+        wanted = [
+            c for c in HRU_CROP_DEMAND_FIELDS if c not in HRU_COMMON_FIELDS
+        ]
+    elif kind == "hru_crop_return":
+        wanted = [
+            c for c in HRU_CROP_RETURN_FIELDS if c not in HRU_COMMON_FIELDS
+        ]
     else:
         return []
     return [c for c in wanted if c in gdf.columns]
@@ -291,6 +475,28 @@ def load_layer(out_root: Path, key: str, crop_year: int = DEFAULT_CROP_YEAR) -> 
         return _prepare_hru_soils(
             load_hru_soils(out_root, spec.layer_id, cell_size)
         ).to_crs(CRS_WGS84)
+    if spec.artifact == "hru_flow":
+        cell_size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+        return _prepare_hru_flow(
+            load_hru_flow(out_root, spec.layer_id, cell_size)
+        ).to_crs(CRS_WGS84)
+    if spec.artifact == "hru_cn":
+        cell_size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+        return _prepare_hru_cn(
+            load_hru_cn(out_root, spec.layer_id, cell_size)
+        ).to_crs(CRS_WGS84)
+    if spec.artifact == "hru_crop_demand":
+        cell_size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+        year = spec.data_year or DEFAULT_ETO_YEAR
+        return _prepare_hru_crop_demand(
+            load_hru_crop_demand(out_root, spec.layer_id, cell_size, year)
+        ).to_crs(CRS_WGS84)
+    if spec.artifact == "hru_crop_return":
+        cell_size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+        year = spec.data_year or DEFAULT_CROP_RETURN_YEAR
+        return _prepare_hru_crop_return(
+            load_hru_crop_return(out_root, spec.layer_id, cell_size, year)
+        ).to_crs(CRS_WGS84)
     return load_export(out_root, spec.layer_id, spec.artifact).to_crs(CRS_WGS84)
 
 
@@ -340,17 +546,14 @@ def save_map(path: Path, out_root: Path, layer_keys: list[str], crop_year: int) 
 
     for key, spec, gdf in loaded:
         if spec.kind in HRU_ATTR_KINDS:
-            display_gdf, tooltip_fields, top_spec, top_key = hru_display[spec.layer_id]
-            if key != top_key:
-                # Attributes are folded into the topmost HRU layer for this area.
-                continue
+            display_gdf, tooltip_fields, _top_spec, _top_key = hru_display[spec.layer_id]
             gdf = display_gdf
             kwargs = {
-                "name": top_spec.display_name or top_key,
-                **(top_spec.explore_kwargs or {}),
+                "name": spec.display_name or key,
+                **(spec.explore_kwargs or {}),
             }
             print(
-                f"Adding HRU summary layer {top_key}: {len(gdf):,} HRUs "
+                f"Adding toggleable HRU layer {key}: {len(gdf):,} HRUs "
                 f"(tooltips: {', '.join(tooltip_fields)})"
             )
             kwargs["tooltip"] = tooltip_fields
@@ -368,6 +571,9 @@ def save_map(path: Path, out_root: Path, layer_keys: list[str], crop_year: int) 
     if m is None:
         raise RuntimeError("No layers to display. Run extract_areas.py first.")
 
+    import folium
+
+    folium.LayerControl(collapsed=False).add_to(m)
     m.save(path)
     print(f"Saved interactive map to {path}")
 
@@ -473,6 +679,20 @@ def main() -> None:
             elif spec.artifact == "hru_soils":
                 size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
                 source = f"{spec.layer_id}/hru_{size}m/hru_{size}m_with_soils.geojson"
+            elif spec.artifact == "hru_flow":
+                size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+                source = f"{spec.layer_id}/hru_{size}m/hru_{size}m_with_flow.geojson"
+            elif spec.artifact == "hru_cn":
+                size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+                source = f"{spec.layer_id}/hru_{size}m/hru_{size}m_with_cn.geojson"
+            elif spec.artifact == "hru_crop_demand":
+                size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+                year = spec.data_year or DEFAULT_ETO_YEAR
+                source = f"{spec.layer_id}/hru_{size}m/hru_{size}m_with_crop_demand_{year}.geojson"
+            elif spec.artifact == "hru_crop_return":
+                size = spec.grid_cell_size or DEFAULT_GRID_CELL_SIZE
+                year = spec.data_year or DEFAULT_CROP_RETURN_YEAR
+                source = f"{spec.layer_id}/hru_{size}m/hru_{size}m_with_crop_return_{year}.geojson"
             print(f"{key:28}  ({source})  {spec.display_name or key}")
         return
 

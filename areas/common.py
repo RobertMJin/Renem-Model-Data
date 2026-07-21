@@ -216,3 +216,99 @@ def load_hru_soils(
             f"Missing {path}. Run: python assign_soils.py --layer {layer_id}"
         )
     return gpd.read_file(path)
+
+
+def hru_flow_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> Path:
+    return hru_dir(out_root, layer_id, cell_size) / f"hru_{int(cell_size)}m_with_flow.geojson"
+
+
+def load_hru_flow(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> gpd.GeoDataFrame:
+    path = hru_flow_path(out_root, layer_id, cell_size)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python flow_direction.py --layer {layer_id}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_cn_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> Path:
+    return hru_dir(out_root, layer_id, cell_size) / f"hru_{int(cell_size)}m_with_cn.geojson"
+
+
+def load_hru_cn(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+) -> gpd.GeoDataFrame:
+    path = hru_cn_path(out_root, layer_id, cell_size)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python calculate_cn.py --layer {layer_id}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_crop_demand_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2025,
+) -> Path:
+    return (
+        hru_dir(out_root, layer_id, cell_size)
+        / f"hru_{int(cell_size)}m_with_crop_demand_{year}.geojson"
+    )
+
+
+def load_hru_crop_demand(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2025,
+) -> gpd.GeoDataFrame:
+    path = hru_crop_demand_path(out_root, layer_id, cell_size, year)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python crop_demand.py --layer {layer_id} "
+            f"--eto-year {year}"
+        )
+    return gpd.read_file(path)
+
+
+def hru_crop_return_path(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2024,
+) -> Path:
+    return (
+        hru_dir(out_root, layer_id, cell_size)
+        / f"hru_{int(cell_size)}m_with_crop_return_{year}.geojson"
+    )
+
+
+def load_hru_crop_return(
+    out_root: Path,
+    layer_id: str,
+    cell_size: int = 120,
+    year: int = 2024,
+) -> gpd.GeoDataFrame:
+    path = hru_crop_return_path(out_root, layer_id, cell_size, year)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing {path}. Run: python crop_return.py --layer {layer_id} "
+            f"--report-year {year}"
+        )
+    return gpd.read_file(path)

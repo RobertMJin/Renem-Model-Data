@@ -7,7 +7,7 @@ Tools for extracting study-area boundaries, generating HRU grids, and viewing la
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install geopandas matplotlib folium mapclassify numpy shapely "laspy[lazrs]" rasterio
+pip install geopandas matplotlib folium mapclassify numpy pandas shapely "laspy[lazrs]" rasterio
 ```
 
 ## Typical workflow
@@ -17,11 +17,14 @@ python extract_areas.py                    # cache boundaries
 python generate_grid.py --layer pvhm       # build 120 m HRU grid
 python generate_hrus.py --layer pvhm       # HRU centroids
 python assign_crops.py --layer pvhm        # DWR crop mapping per HRU
+python crop_demand.py                      # annual ETo × Kc crop demand
+python crop_return.py                      # Monterey gross crop value
 python process_lidar.py                    # clipped DWR GSA ground elevation
 python assign_elevation.py                 # average elevation per DWR GSA HRU
 python extract_soils.py                    # extract SSURGO hydrologic soil groups
 python assign_soils.py                     # dominant soil group per DWR GSA HRU
 python calculate_cn.py                     # TR-55 CN and retention per HRU
+python flow_direction.py                   # D8 flow child/parents per HRU
 python view_areas.py --map                 # interactive HTML map
 ```
 
@@ -169,6 +172,91 @@ Crop codes follow the [DWR Standard Land Use Legend](https://data.ca.gov/dataset
 the DWR-to-TR-55 crosswalk used by this project is documented under
 `calculate_cn.py` below.
 
+R | RICE
+P | PASTURE	P | PASTURE
+G | GRAIN AND HAY CROP	G | GRAIN AND HAY CROP
+T | TRUCK NURSERY AND BERRY CROPS	T | TRUCK NURSERY AND BERRY CROPS
+F | FIELD CROPS	F | FIELD CROPS
+C | CITRUS AND SUBTROPICAL	C | CITRUS AND SUBTROPICAL
+D | DECIDUOUS FRUITS AND NUTS	D | DECIDUOUS FRUITS AND NUTS
+V | VINEYARD	V | VINEYARD
+YP | YOUNG PERENNIAL	YP | YOUNG PERENNIAL
+I | IDLE	I | IDLE
+U | URBAN UNSPECIFIED	U | URBAN UNSPECIFIED
+UL | URBAN LANDSCAPE	UL | URBAN LANDSCAPE
+X | UNCLASSIFIED	X | UNCLASSIFIED
+
+---
+
+### `crop_demand.py`
+
+Sample the 365-band 2025 daily ETo raster at every HRU centroid, sum annual ETo,
+apply a broad DWR crop-class coefficient, and convert the resulting ETc depth
+to a full-HRU volume:
+
+`crop_demand_m3 = hru_area_m2 × Kc × eto_annual_mm / 1000`
+
+```bash
+python crop_demand.py
+
+# Replace the screening coefficients with a calibrated JSON mapping
+python crop_demand.py --kc-config kc_by_dwr_class.json
+```
+
+The ETo raster is 2 km while HRUs are 120 m, so annual ETo is bilinearly
+interpolated at HRU polygon centroids. The default coefficients are explicitly
+screening-level, constant Kc assumptions for the broad DWR classes. The cited
+CIMIS leaflets define crop- and growth-stage-specific coefficients; calibrated
+water-demand work should replace the defaults through `--kc-config`.
+
+Output files are
+`hru_120m_with_crop_demand_2025.{geojson,csv}` and a provenance
+`summary.json`. Important fields include `eto_annual_mm`, `kc`,
+`etc_annual_mm`, `crop_demand_m3`, `crop_demand_acre_ft`, and
+`crop_demand_status`. ETo is retained for every covered HRU. HRUs with no crop
+assignment or DWR class `X` receive `Kc = 0`, `ETc = 0`, and zero crop demand;
+other crop classes without a configured Kc remain null.
+
+Sources:
+[CIMIS agronomic/grass/vegetable Kc](https://cimis-legacy.water.ca.gov/Content/PDF/21427-KcAgronomicGrassandVeg.pdf)
+and
+[CIMIS trees/vines Kc](https://cimis-legacy.water.ca.gov/Content/PDF/21428-KcTreesandVines.pdf).
+
+---
+
+### `crop_return.py`
+
+Extrapolate 2024 Monterey County gross production values to HRUs under the
+current assumption that the assigned crop occupies the entire HRU:
+
+`gross_return_usd = hru_area_acres × gross_return_usd_per_acre`
+
+```bash
+python crop_return.py
+```
+
+Detailed remote-sensing classes use the closest report grouping: `T-4` cole
+crops, `T-18` miscellaneous vegetables, `T-19` raspberry as a bush-berry
+proxy, `T-20` strawberry, and `T-30` combined lettuce and spinach. Broader DWR
+classes use documented county category proxies. `crop_return_basis` records the
+mapping used for every HRU, and the summary groups HRU count, per-acre rate,
+and total gross value by crop type. Missing crop assignments and class `X`
+receive zero gross crop value.
+
+This metric is **gross production value, not profit or net grower return**; the
+county report does not deduct production, labor, regulatory, or water costs.
+Output files are `hru_120m_with_crop_return_2024.{geojson,csv}` plus a
+provenance summary. Source:
+[2024 Monterey County Crop & Livestock Report](https://www.countyofmonterey.gov/home/showpublisheddocument/146824/639185832863130000).
+
+Both products are available as toggleable map layers:
+
+```bash
+python view_areas.py \
+  --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_demand,dwr_gsa_pajaro_hru_crop_return \
+  --map georef/exports/dwr_gsa_crop_demand_return_map.html
+```
+
 ---
 
 ### `process_lidar.py`
@@ -293,7 +381,7 @@ python view_areas.py \
   --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_soils \
   --map georef/exports/dwr_gsa_soils_map.html
 
-# Crops, elevation, and soils in one topmost HRU tooltip
+# Crops, elevation, and soils as toggleable layers with merged tooltips
 python view_areas.py \
   --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crops,dwr_gsa_pajaro_hru_elevation,dwr_gsa_pajaro_hru_soils \
   --map georef/exports/areas_map.html
@@ -378,6 +466,154 @@ reported in `cn_status`; `--strict` converts these cases to an error.
 
 ---
 
+### `flow_direction.py`
+
+Route surface flow across HRUs with the D8 algorithm. This module is fully
+standalone: it reads only the elevation HRU layer
+(`hru_<size>m_with_elevation.geojson`) and writes its own flow layer, without
+touching crop, soil, or curve-number attributes.
+
+The grid `row`/`col` indices form a sparse 2D matrix (`row` increases north,
+`col` increases east). The routing runs in two passes:
+
+1. **Children** — one scan over the whole matrix (`O(rows × cols)`). Each HRU
+   inspects its eight neighbours and drains to the single lowest neighbour that
+   is *strictly* lower than itself (steepest descent; ties favor orthogonal
+   neighbours). Requiring a strictly lower child means every edge points
+   downhill, so the child graph is guaranteed acyclic. An HRU whose neighbours
+   are all higher or missing is a **sink** with no child.
+2. **Parents** — a second pass inverts the child links so each HRU lists every
+   HRU that drains into it. An HRU with no parents is a **source**.
+
+```bash
+python flow_direction.py --layer dwr_gsa_pajaro
+
+# Route on a different elevation statistic
+python flow_direction.py --elevation-field elevation_min_m
+
+# Combine flow with elevation in one HRU tooltip
+python view_areas.py \
+  --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_elevation,dwr_gsa_pajaro_hru_flow \
+  --map georef/exports/dwr_gsa_flow_map.html
+```
+
+**Output**
+
+- `hru_120m_with_flow.geojson` — HRU polygons with flow attributes only
+- `hru_120m_with_flow.csv` — corresponding attribute table
+- `hru_120m_with_flow.summary.json` — routing counts and settings
+
+| Field | Meaning |
+|-------|---------|
+| `flow_to_hru_id` | Downstream child HRU (null for sinks) |
+| `flow_dir` | D8 direction to the child (`N`, `NE`, …; null for sinks) |
+| `flow_drop_m` | Elevation drop from this HRU to its child |
+| `flow_from_hru_ids` | Comma-separated list of upstream parent HRU ids |
+| `flow_from_count` | Number of parents draining into this HRU |
+| `is_sink` | `True` when the HRU has no downstream child |
+| `is_source` | `True` when no HRU drains into this one |
+
+Duplicate `(row, col)` cells (from exploded multipolygons) are resolved by
+keeping the HRU with the lowest valid elevation; the count is reported in the
+summary. The child graph is verified acyclic before writing.
+
+---
+
+### `view_hru_subset.py`
+
+Create a focused interactive map and dataset from a polygon defined by three or
+more corner HRU IDs. HRUs are included when their centroids fall inside the
+convex hull of the corner-cell centroids. Available crop, elevation, soil, CN,
+and flow outputs are merged into the subset automatically.
+
+```bash
+# Current four-corner selection
+python view_hru_subset.py
+
+# Another selection
+python view_hru_subset.py --hru-ids 11840,9545,10746,10910
+```
+
+The default selection contains 161 HRUs because these four IDs do not define
+the expected ~50-cell area. They span rows 53–67 and columns 60–76; the full
+axis-aligned grid rectangle would contain 255 HRUs.
+
+Outputs are written below
+`hru_120m/subsets/<corner_ids>/`: `hru_subset.geojson`, `hru_subset.csv`,
+`hru_subset.summary.json`, and `hru_subset_map.html`. Corner HRUs and the
+selection boundary are highlighted on the map. The HTML layer control toggles
+crop, elevation, soil, CN, and flow-direction coloring. Every visual layer
+carries the complete merged tooltip so HRU information remains available when
+other layers are hidden. Permanent labels at each HRU centroid show standard
+ESRI D8 direction codes: `E=1`, `SE=2`, `S=4`, `SW=8`, `W=16`, `NW=32`,
+`N=64`, `NE=128`, and `0` for sinks. The labels have their own map toggle.
+
+---
+
+### `prism_rainfall.py`
+
+Download daily PRISM AN precipitation at 800 m and build rainfall-event vectors
+for an HRU subset. `--hrus` is required intentionally so a run cannot silently
+fall back to all ~20,000 HRUs.
+
+```bash
+python prism_rainfall.py \
+  --hrus georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/hru_subset.geojson
+```
+
+The defaults cover the latest five stable complete calendar years,
+2021-01-01 through 2025-12-31. For every day, the value in the PRISM cell
+containing each HRU centroid is stored in input `hru_id` order. A rainfall day
+is one where strictly more than 2 mm occurs at 80% or more of the HRUs.
+Qualifying days on consecutive calendar dates form one event, including across
+month and year boundaries. Each event vector is the element-wise sum of its
+daily HRU vectors. Its profile amount is the mean of that event vector across
+the selected HRUs.
+
+Important PRISM constraints:
+
+- The web service has no bounding-box option. It returns one full-CONUS ZIP per
+  date, so the default period requires 1,826 requests even for a small subset.
+- The script waits at least two seconds between new requests. It checkpoints
+  each sampled day and resumes from `daily_precipitation.csv`.
+- A completed archive is deleted after sampling unless `--keep-archives` is
+  supplied. An interrupted archive remains in `cache/` for recovery.
+- A PRISM day is the 24 hours ending at 12:00 UTC on the labeled date, and
+  precipitation is in millimeters.
+- PRISM prohibits downloading the same file more than twice in 24 hours and
+  may block excessive activity. Review and cite the
+  [PRISM terms of use](https://prism.oregonstate.edu/documents/PRISM_terms_of_use.pdf).
+
+Useful options:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `--start-date`, `--end-date` | `2021-01-01`, `2025-12-31` | Inclusive ISO date range |
+| `--rain-threshold-mm` | `2` | Strict per-HRU daily threshold |
+| `--hru-fraction` | `0.8` | Required wet-HRU fraction |
+| `--precip-bin-mm` | `5` | Width of event-mean precipitation levels |
+| `--request-delay` | `2` | Minimum seconds between new requests |
+| `--max-retries` | `2` | Retries after a failed request |
+| `--keep-archives` | off | Keep full-CONUS ZIP archives |
+| `--out` | `<subset dir>/prism_rainfall` | Output directory |
+
+Outputs:
+
+- `daily_precipitation.csv` — one date and one precipitation value per HRU;
+  every row after `date` is a vector of size `number of HRUs`.
+- `daily_rainfall_status.csv` — wet-HRU fraction and qualifying-day flag.
+- `rainfall_event_vectors.csv` — one summed HRU vector per continuous event.
+- `rainfall_events.csv` — event dates, duration, and cross-HRU statistics.
+- `precipitation_levels.csv` — event-mean amount ranges and frequencies.
+- `rainfall_profile_summary.txt` — concise `Precipitation Levels:
+  [amount range, frequency]` output for manual profile assignment.
+- `prism_rainfall.summary.json` — parameters, provenance, and HRU vector order.
+
+PRISM service documentation:
+[Gridded Dataset Downloads via Web Service](https://prism.oregonstate.edu/documents/PRISM_downloads_web_service.pdf).
+
+---
+
 ### `view_areas.py`
 
 View one or more cached area boundaries and grids on a map.
@@ -408,6 +644,10 @@ python view_areas.py --layers pvhm,pvhm_grid --map
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crops --map
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_elevation --map georef/exports/dwr_gsa_map.html
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_soils --map georef/exports/dwr_gsa_soils_map.html
+python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_cn --map georef/exports/dwr_gsa_cn_map.html
+python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_flow --map georef/exports/dwr_gsa_flow_map.html
+python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_demand --map georef/exports/dwr_gsa_crop_demand_map.html
+python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_return --map georef/exports/dwr_gsa_crop_return_map.html
 python view_areas.py --layers pvhm,dwr_gsa_pajaro_hru_crops --map --crop-year 2023
 ```
 
@@ -426,11 +666,18 @@ python view_areas.py --layers pvhm,dwr_gsa_pajaro_hru_crops --map --crop-year 20
 | `dwr_gsa_pajaro_hru_crops` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crops_<year>.geojson` | HRUs colored by dominant crop |
 | `dwr_gsa_pajaro_hru_elevation` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_elevation.geojson` | HRUs colored by mean ground elevation |
 | `dwr_gsa_pajaro_hru_soils` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_soils.geojson` | HRUs colored by hydrologic soil group |
+| `dwr_gsa_pajaro_hru_cn` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_cn.geojson` | HRUs colored by `CN_s` |
+| `dwr_gsa_pajaro_hru_flow` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_flow.geojson` | HRUs colored by D8 flow direction |
+| `dwr_gsa_pajaro_hru_crop_demand` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crop_demand_2025.geojson` | HRUs colored by annual crop demand (acre-ft) |
+| `dwr_gsa_pajaro_hru_crop_return` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crop_return_2024.geojson` | HRUs colored by gross production value |
 
-Layers are drawn in the order given to `--layers`. Put grid or HRU attribute
-layers last to render on top. When multiple HRU modules for the same area are
-requested (for example crops, elevation, and soils), their attributes are merged after
-loading and the **topmost** HRU layer shows the combined tooltip/popup summary.
+Interactive maps include an expanded layer control. Requested HRU modules are
+independently toggleable and drawn in the order given to `--layers`. With one
+HRU module, its tooltip contains only that module's information. With multiple
+modules, their attributes are merged onto every requested HRU visual layer, so
+the currently topmost visible layer always exposes the complete information.
+This deliberately keeps all requested tooltip information available instead
+of injecting custom JavaScript to recalculate fields after every toggle.
 
 ---
 
@@ -513,3 +760,25 @@ georef/
   PVHM2024.shp       # USGS model extent shapefile
   exports/           # cached outputs (gitignored)
 ```
+
+
+
+# Future Granular Version
+
+% of HRU with crops * return per crop * total area
+vs
+
+# Current
+total area of HRU  * return per crop
+
+# Rainfall Data:
+Over a day, if the rainfall is over x number (assume 2mm+) for now, identify that as a rainfall event. Then for each year, count the number of rainfall events and total precipitation volume per HRU for each rainfall event
+
+Maybe utilize NASA LIS Framework or LDT framework later for finer resolution (100m-800m)
+
+Sum over multiple days if consecutive rainfall -> define rainfall event as less than x% of HRUs with rainfall more than 0.02mm
+Each rainfall profile would be the center of the cluster
+-> naively: count # of times the rainfall occurs in a year/total number of years
+
+set CN gap to be infeasible for those that cannot be converted to inflitration lands -> all calibratible ok, all non calibratable no
+Public vs Private? -> Land ownership later on if necessary
