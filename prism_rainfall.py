@@ -32,7 +32,7 @@ DEFAULT_START_DATE = date(2021, 1, 1)
 DEFAULT_END_DATE = date(2025, 12, 31)
 DEFAULT_RAIN_THRESHOLD_MM = 2.0
 DEFAULT_HRU_FRACTION = 0.8
-DEFAULT_BIN_WIDTH_MM = 5.0
+DEFAULT_BIN_WIDTH_MM = 2.0
 DEFAULT_REQUEST_DELAY_SECONDS = 2.0
 DEFAULT_MAX_RETRIES = 2
 USER_AGENT = "Renem-Model-Data PRISM downloader"
@@ -645,7 +645,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--precip-bin-mm",
         type=float,
         default=DEFAULT_BIN_WIDTH_MM,
-        help="event-mean precipitation level width (default: 5)",
+        help="event-mean precipitation level width (default: 2)",
     )
     parser.add_argument(
         "--request-delay",

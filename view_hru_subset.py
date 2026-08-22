@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import geopandas as gpd
+import pandas as pd
 from shapely.geometry import MultiPoint
 
 from areas.common import (
@@ -21,6 +22,14 @@ from areas.common import (
     hru_path,
     hru_soils_path,
     load_hrus,
+)
+from crop_return import RETURN_MAPPINGS
+from rainfall_patterns import load_rainfall_pattern_hru_table
+from view_areas import (
+    RENEM_TOOLTIP_FIELDS,
+    add_renem_solution_layers,
+    load_renem_hru_results,
+    merge_renem_solution,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -41,6 +50,7 @@ PREFERRED_TOOLTIP_FIELDS = [
     "centroid_y",
     "elevation_mean_m",
     "crop_label",
+    "crop_return_proxy",
     "eto_annual_mm",
     "eto_spatial_support",
     "eto_status",
@@ -51,7 +61,12 @@ PREFERRED_TOOLTIP_FIELDS = [
     "crop_return_proxy",
     "gross_return_usd_per_acre",
     "gross_return_usd",
+    "crop_area_acres",
+    "pi_i_usd_per_acre",
+    "pi_i_usd",
+    "pi_i_basis",
     "crop_return_status",
+    "rain_expected_mm_yr",
     "hydgrp",
     "CN_s",
     "CN_l",
@@ -77,14 +92,81 @@ D8_CODES = {
 }
 
 SUBSET_VISUAL_LAYERS = [
-    ("Crop / land use", "crop_label", "tab20", True),
+    ("Crop / land use", "crop_legend", "tab20", True),
     ("Annual crop water demand", "crop_demand_acre_ft", "Blues", False),
+    ("Compensation π_i", "pi_i_usd", "YlOrBr", False),
     ("Gross crop value", "gross_return_usd", "YlGn", False),
     ("Mean elevation", "elevation_mean_m", "terrain", False),
     ("Hydrologic soil group", "hydgrp", "Set1", True),
     ("Curve number", "CN_s", "YlOrRd", False),
-    ("D8 flow direction", "flow_dir", "twilight", True),
+    ("D8 flow direction", "flow_legend", "twilight", True),
 ]
+
+LEGEND_POSITION_CSS = """
+<style>
+/* Keep choropleth legends on the lower-left so they do not cover the map. */
+.leaflet-bottom.leaflet-right .legend {
+  margin-right: 0 !important;
+}
+.leaflet-control-container .leaflet-bottom.leaflet-right {
+  right: auto !important;
+  left: 10px !important;
+  bottom: 24px !important;
+}
+.leaflet-control-container .leaflet-bottom.leaflet-right .leaflet-control-attribution {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: auto;
+}
+.legend {
+  max-height: 45vh;
+  overflow-y: auto;
+  font-size: 12px;
+}
+</style>
+"""
+
+
+def crop_code_definition(code: str) -> str:
+    """Human-readable name for a DWR crop code (e.g. T-20 → Strawberry)."""
+    key = str(code).strip().upper()
+    if not key or key in {"NAN", "NONE"}:
+        return ""
+    mapping = RETURN_MAPPINGS.get(key)
+    if mapping is None and "-" in key:
+        mapping = RETURN_MAPPINGS.get(key.split("-", 1)[0])
+    if mapping is None:
+        return ""
+    return str(mapping.get("crop_proxy", "") or "")
+
+
+def format_crop_legend(code: object, proxy: object = None) -> str:
+    """Legend entry like ``T-20: Strawberry``."""
+    if code is None or (isinstance(code, float) and pd.isna(code)):
+        return "No crop classification"
+    text = str(code).strip()
+    if not text or text.lower() in {"nan", "none"}:
+        return "No crop classification"
+    definition = ""
+    if proxy is not None and not (isinstance(proxy, float) and pd.isna(proxy)):
+        definition = str(proxy).strip()
+    if not definition or definition.lower() in {"nan", "none"}:
+        definition = crop_code_definition(text)
+    return f"{text}: {definition}" if definition else text
+
+
+def format_flow_legend(flow_dir: object, flow_code: object = None) -> str:
+    """Legend entry like ``E (1)`` or ``sink (0)``."""
+    if flow_dir is None or (isinstance(flow_dir, float) and pd.isna(flow_dir)):
+        direction = "sink"
+    else:
+        direction = str(flow_dir).strip() or "sink"
+    if flow_code is None or (isinstance(flow_code, float) and pd.isna(flow_code)):
+        code = D8_CODES.get(direction, 0)
+    else:
+        code = int(flow_code)
+    return f"{direction} ({code})"
 
 
 def parse_hru_ids(value: str) -> list[int]:
@@ -185,6 +267,43 @@ def select_hru_polygon(
     return selected, corners, boundary
 
 
+def resolve_rainfall_dir(
+    out_dir: Path,
+    rainfall_dir: Path | None,
+) -> Path | None:
+    """Prefer an explicit rainfall dir; otherwise look under the subset."""
+    if rainfall_dir is not None:
+        return rainfall_dir
+    candidates = [
+        out_dir / "prism_rainfall",
+        out_dir / "prism_rainfall" / "patterns_stratified_medoids",
+    ]
+    for candidate in candidates:
+        if (candidate / "rainfall_pattern_vectors.csv").exists():
+            return candidate
+    return None
+
+
+def merge_rainfall_patterns(
+    hrus: gpd.GeoDataFrame,
+    rainfall_dir: Path,
+) -> tuple[gpd.GeoDataFrame, list[tuple[str, str]], list[str]]:
+    """Join rainfall pattern centroid depths onto HRU polygons."""
+    attrs, visual_layers, tooltip_fields = load_rainfall_pattern_hru_table(
+        rainfall_dir
+    )
+    if "hru_id" not in hrus.columns:
+        raise ValueError("HRU layer must contain hru_id")
+    drop_cols = [c for c in attrs.columns if c != "hru_id" and c in hrus.columns]
+    base = hrus.drop(columns=drop_cols, errors="ignore")
+    merged = base.merge(attrs, on="hru_id", how="left", validate="one_to_one")
+    return (
+        gpd.GeoDataFrame(merged, geometry="geometry", crs=hrus.crs),
+        visual_layers,
+        tooltip_fields,
+    )
+
+
 def export_subset(
     selected: gpd.GeoDataFrame,
     corners: gpd.GeoDataFrame,
@@ -193,6 +312,8 @@ def export_subset(
     *,
     corner_ids: list[int],
     loaded_attributes: list[str],
+    rainfall_visuals: list[tuple[str, str]] | None = None,
+    rainfall_tooltip_fields: list[str] | None = None,
 ) -> tuple[Path, Path, Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     geojson_path = out_dir / "hru_subset.geojson"
@@ -209,18 +330,57 @@ def export_subset(
     export.drop(columns="geometry").to_csv(csv_path, index=False)
 
     tooltip = [field for field in PREFERRED_TOOLTIP_FIELDS if field in export.columns]
+    if rainfall_tooltip_fields:
+        for field in rainfall_tooltip_fields:
+            if field in export.columns and field not in tooltip:
+                tooltip.append(field)
+    for field in RENEM_TOOLTIP_FIELDS:
+        if field in export.columns and field not in tooltip:
+            tooltip.append(field)
+
     map_data = export.copy()
     if "flow_dir" in map_data.columns:
         map_data["flow_dir"] = map_data["flow_dir"].fillna("sink")
+    if "crop_label" in map_data.columns:
+        proxy = (
+            map_data["crop_return_proxy"]
+            if "crop_return_proxy" in map_data.columns
+            else None
+        )
+        map_data["crop_legend"] = [
+            format_crop_legend(code, prox)
+            for code, prox in zip(
+                map_data["crop_label"],
+                proxy if proxy is not None else [None] * len(map_data),
+            )
+        ]
+    if "flow_dir" in map_data.columns:
+        codes = (
+            map_data["flow_code"]
+            if "flow_code" in map_data.columns
+            else [None] * len(map_data)
+        )
+        map_data["flow_legend"] = [
+            format_flow_legend(direction, code)
+            for direction, code in zip(map_data["flow_dir"], codes)
+        ]
 
     available_visuals = [
-        spec for spec in SUBSET_VISUAL_LAYERS if spec[1] in map_data.columns
+        (name, field, cmap, categorical)
+        for name, field, cmap, categorical in SUBSET_VISUAL_LAYERS
+        if field in map_data.columns
     ]
+    rainfall_visuals = rainfall_visuals or []
+    for name, field in rainfall_visuals:
+        if field in map_data.columns:
+            available_visuals.append((name, field, "PuBu", False))
+
     if not available_visuals:
         available_visuals = [("Grid row", "row", "viridis", False)]
 
     map_view = None
     for name, field, cmap, categorical in available_visuals:
+        legend_kwds = {"caption": name}
         map_view = map_data.explore(
             m=map_view,
             name=name,
@@ -228,6 +388,7 @@ def export_subset(
             cmap=cmap,
             categorical=categorical,
             legend=True,
+            legend_kwds=legend_kwds,
             tooltip=tooltip,
             popup=tooltip,
             style_kwds={"fillOpacity": 0.75, "weight": 0.5},
@@ -246,37 +407,11 @@ def export_subset(
         tooltip=["hru_id", "row", "col"],
         style_kwds={"fillOpacity": 0.15, "weight": 3},
     )
+    map_view = add_renem_solution_layers(map_view, map_data, tooltip)
     import folium
+    from branca.element import Element
 
-    if "flow_code" in export.columns:
-        label_group = folium.FeatureGroup(
-            name="D8 direction codes",
-            show=True,
-            overlay=True,
-        )
-        label_points = gpd.GeoDataFrame(
-            export[["hru_id", "flow_code"]].copy(),
-            geometry=selected.geometry.centroid,
-            crs=selected.crs,
-        ).to_crs(CRS_WGS84)
-        for row in label_points.itertuples():
-            folium.Marker(
-                location=[row.geometry.y, row.geometry.x],
-                tooltip=f"HRU {row.hru_id}: D8 code {row.flow_code}",
-                icon=folium.DivIcon(
-                    icon_size=(32, 18),
-                    icon_anchor=(16, 9),
-                    html=(
-                        '<div style="font-size:10px;font-weight:bold;'
-                        'text-align:center;color:#111;'
-                        'text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,'
-                        '-1px 1px 0 #fff,1px 1px 0 #fff;">'
-                        f"{row.flow_code}</div>"
-                    ),
-                ),
-            ).add_to(label_group)
-        label_group.add_to(map_view)
-
+    map_view.get_root().header.add_child(Element(LEGEND_POSITION_CSS))
     folium.LayerControl(collapsed=False).add_to(map_view)
     map_view.fit_bounds(map_view.get_bounds())
     map_view.save(map_path)
@@ -327,6 +462,22 @@ def main() -> None:
         type=Path,
         help="output directory (default: .../hru_<size>m/subsets/<corner ids>)",
     )
+    parser.add_argument(
+        "--rainfall-dir",
+        type=Path,
+        help=(
+            "directory with rainfall_patterns.csv and rainfall_pattern_vectors.csv "
+            "(default: <out>/prism_rainfall if present)"
+        ),
+    )
+    parser.add_argument(
+        "--renem-solution-dir",
+        type=Path,
+        help=(
+            "directory with renem_hru_results.csv from renem_optimize.py; "
+            "highlights selected infiltration HRUs on the subset map"
+        ),
+    )
     args = parser.parse_args()
 
     source_path = hru_path(args.exports, args.layer, args.cell_size)
@@ -350,6 +501,23 @@ def main() -> None:
         / "subsets"
         / corner_key
     )
+
+    rainfall_visuals: list[tuple[str, str]] = []
+    rainfall_tooltip_fields: list[str] = []
+    rainfall_dir = resolve_rainfall_dir(out_dir, args.rainfall_dir)
+    if rainfall_dir is not None:
+        selected, rainfall_visuals, rainfall_tooltip_fields = merge_rainfall_patterns(
+            selected,
+            rainfall_dir,
+        )
+        loaded = [*loaded, f"rainfall patterns ({rainfall_dir})"]
+
+    renem_solution_dir = args.renem_solution_dir
+    if renem_solution_dir is not None:
+        renem_results = load_renem_hru_results(renem_solution_dir)
+        selected = merge_renem_solution(selected, renem_results)
+        loaded = [*loaded, f"ReNeM solution ({renem_solution_dir})"]
+
     outputs = export_subset(
         selected,
         corners,
@@ -357,6 +525,8 @@ def main() -> None:
         out_dir,
         corner_ids=args.hru_ids,
         loaded_attributes=loaded,
+        rainfall_visuals=rainfall_visuals,
+        rainfall_tooltip_fields=rainfall_tooltip_fields,
     )
 
     print(f"Source HRUs: {source_path}")

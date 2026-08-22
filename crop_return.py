@@ -1,10 +1,17 @@
-"""Estimate gross crop production value for each HRU from Monterey County data.
+"""Estimate gross crop value and opportunity return π_i for each HRU.
 
-The 2024 Monterey County Crop & Livestock Report publishes countywide acreage
-and gross production value, not profit. This layer converts those figures to a
-representative gross value per acre and extrapolates it over 100 percent of each
-classified HRU. Detailed DWR classes use the closest report crop grouping;
-broad classes use transparent category proxies.
+Gross production value comes from the 2024 Monterey County Crop & Livestock
+Report (countywide acreage and gross value, not profit). Detailed DWR classes
+use the closest report crop grouping; broad classes use category proxies.
+
+Opportunity return / compensation benchmark ($/year):
+
+  π_i = max(land_rent, share × gross_usd_per_acre) × crop_area_acres
+
+Default land rent is the UC Davis Central Coast cost-study assumption
+($2,700/acre/year for Monterey / Santa Cruz row-crop and strawberry land).
+Default share is 10 percent of gross production value per acre. Crop area is
+the dominant-crop intersection area when available; otherwise full HRU acres.
 """
 
 from __future__ import annotations
@@ -36,6 +43,22 @@ M2_PER_ACRE = 4046.8564224
 REPORT_URL = (
     "https://www.countyofmonterey.gov/home/"
     "showpublisheddocument/146824/639185832863130000"
+)
+# UC Davis Cost and Returns Studies, Central Coast (Monterey / Santa Cruz):
+# strawberries 2021 and iceberg lettuce 2017 both assume $2,700/acre/year.
+DEFAULT_LAND_RENT_USD_PER_ACRE = 2700.0
+DEFAULT_GROSS_SHARE = 0.10
+LAND_RENT_SOURCE = (
+    "UC Davis Cost and Returns Studies, Central Coast "
+    "(strawberry 2021; iceberg lettuce 2017): $2,700/acre/year land rent"
+)
+STRAWBERRY_COST_STUDY_URL = (
+    "https://coststudyfiles.ucdavis.edu/uploads/pub/2022/01/04/"
+    "strawberrycentralcoastfinaldraft-121321.pdf"
+)
+LETTUCE_COST_STUDY_URL = (
+    "https://coststudyfiles.ucdavis.edu/uploads/cs_public/52/c9/"
+    "52c99335-fcc8-44fe-9ce0-6a0bd5fbe006/2017headlettuce-final_-_5-25-2017.pdf"
 )
 
 
@@ -155,10 +178,17 @@ RETURN_MAPPINGS: dict[str, dict[str, object]] = {
 
 OUTPUT_FIELDS = [
     "hru_area_acres",
+    "crop_area_m2",
+    "crop_area_acres",
     "crop_return_report_year",
     "crop_return_proxy",
     "gross_return_usd_per_acre",
     "gross_return_usd",
+    "land_rent_usd_per_acre",
+    "gross_share",
+    "pi_i_usd_per_acre",
+    "pi_i_usd",
+    "pi_i_basis",
     "crop_return_basis",
     "crop_return_status",
 ]
@@ -195,15 +225,34 @@ def calculate_crop_return(
     crops: gpd.GeoDataFrame,
     *,
     report_year: int = DEFAULT_REPORT_YEAR,
+    land_rent_usd_per_acre: float = DEFAULT_LAND_RENT_USD_PER_ACRE,
+    gross_share: float = DEFAULT_GROSS_SHARE,
 ) -> gpd.GeoDataFrame:
-    """Extrapolate representative county gross value over each full HRU."""
+    """Extrapolate county gross value and opportunity return π_i per HRU."""
     if "hru_id" not in crops.columns:
         raise ValueError("Crop HRU layer must contain hru_id")
     if crops["hru_id"].duplicated().any():
         raise ValueError("Crop HRU layer contains duplicate hru_id values")
+    if land_rent_usd_per_acre < 0:
+        raise ValueError("land_rent_usd_per_acre must be >= 0")
+    if not 0.0 <= gross_share <= 1.0:
+        raise ValueError("gross_share must be in [0, 1]")
 
     metric = crops.to_crs(CRS_ALBERS)
-    area_acres = metric.geometry.area.to_numpy(dtype=np.float64) / M2_PER_ACRE
+    hru_area_acres = metric.geometry.area.to_numpy(dtype=np.float64) / M2_PER_ACRE
+    if "crop_area_m2" in crops.columns:
+        crop_area_m2 = pd.to_numeric(crops["crop_area_m2"], errors="coerce").to_numpy(
+            dtype=np.float64
+        )
+        crop_area_acres = np.where(
+            np.isfinite(crop_area_m2) & (crop_area_m2 > 0),
+            crop_area_m2 / M2_PER_ACRE,
+            0.0,
+        )
+    else:
+        crop_area_m2 = hru_area_acres * M2_PER_ACRE
+        crop_area_acres = hru_area_acres.copy()
+
     keys = crops.apply(mapping_key, axis=1)
     classified_series = crops.apply(
         lambda row: any(
@@ -238,13 +287,30 @@ def calculate_crop_return(
             )
         ),
         errors="coerce",
-    ).to_numpy()
-    gross = area_acres * rates
+    ).to_numpy(dtype=np.float64)
+    # Gross value still uses full HRU area (existing screening assumption).
+    gross = hru_area_acres * rates
 
     no_crop = keys.isin({"NO_CROP", "X"}).to_numpy()
     status = np.full(len(crops), "calculated", dtype=object)
     status[no_crop] = "no crop; zero return"
     status[(~no_crop) & np.isnan(rates)] = "no report mapping"
+
+    # π_i = max(land rent, share × gross $/acre) × crop acres.
+    # Unmapped / zero-rate crops still use land rent when crop area > 0.
+    rate_for_pi = np.where(np.isfinite(rates), rates, 0.0)
+    pi_per_acre = np.maximum(land_rent_usd_per_acre, gross_share * rate_for_pi)
+    pi_per_acre = np.where(no_crop | (crop_area_acres <= 0), 0.0, pi_per_acre)
+    pi_usd = pi_per_acre * crop_area_acres
+    pi_basis = np.where(
+        no_crop | (crop_area_acres <= 0),
+        "no crop area; π_i = 0",
+        np.where(
+            land_rent_usd_per_acre >= gross_share * rate_for_pi,
+            "land rent binds",
+            f"{gross_share:.0%} of gross $/acre binds",
+        ),
+    )
 
     keep = [
         c
@@ -268,11 +334,18 @@ def calculate_crop_return(
     ] + ["geometry"]
     result = crops[keep].copy()
     result["crop_return_mapping_key"] = keys
-    result["hru_area_acres"] = np.round(area_acres, 6)
+    result["hru_area_acres"] = np.round(hru_area_acres, 6)
+    result["crop_area_m2"] = np.round(crop_area_m2, 3)
+    result["crop_area_acres"] = np.round(crop_area_acres, 6)
     result["crop_return_report_year"] = report_year
     result["crop_return_proxy"] = proxy
     result["gross_return_usd_per_acre"] = np.round(rates, 2)
     result["gross_return_usd"] = np.round(gross, 2)
+    result["land_rent_usd_per_acre"] = float(land_rent_usd_per_acre)
+    result["gross_share"] = float(gross_share)
+    result["pi_i_usd_per_acre"] = np.round(pi_per_acre, 2)
+    result["pi_i_usd"] = np.round(pi_usd, 2)
+    result["pi_i_basis"] = pi_basis
     result["crop_return_basis"] = basis
     result["crop_return_status"] = status
     return gpd.GeoDataFrame(result, geometry="geometry", crs=crops.crs)
@@ -314,30 +387,70 @@ def export_crop_return(
                     if group["gross_return_usd_per_acre"].notna().any()
                     else None
                 ),
+                "pi_i_usd_per_acre": (
+                    float(group["pi_i_usd_per_acre"].dropna().iloc[0])
+                    if group["pi_i_usd_per_acre"].notna().any()
+                    else None
+                ),
                 "total_gross_return_usd": float(
                     group["gross_return_usd"].fillna(0).sum()
                 ),
+                "total_pi_i_usd": float(group["pi_i_usd"].fillna(0).sum()),
             }
         )
     crop_type_summary.sort(
-        key=lambda item: item["total_gross_return_usd"],
+        key=lambda item: item["total_pi_i_usd"],
         reverse=True,
     )
+    land_rent = float(export["land_rent_usd_per_acre"].iloc[0])
+    gross_share = float(export["gross_share"].iloc[0])
     summary = {
         "source_crop_hrus": str(crop_path),
         "source_crop_report": REPORT_URL,
+        "source_land_rent": LAND_RENT_SOURCE,
+        "source_land_rent_urls": [
+            STRAWBERRY_COST_STUDY_URL,
+            LETTUCE_COST_STUDY_URL,
+        ],
         "report_year": int(export["crop_return_report_year"].iloc[0]),
-        "metric": "gross production value; not revenue net of grower costs or profit",
-        "area_assumption": "100 percent of full HRU area uses assigned dominant crop",
-        "method": (
+        "metric_gross": (
+            "gross production value; not revenue net of grower costs or profit"
+        ),
+        "metric_pi_i": (
+            "opportunity return / compensation benchmark ($/year): "
+            "max(land_rent, gross_share × gross_usd_per_acre) × crop_area_acres"
+        ),
+        "land_rent_usd_per_acre": land_rent,
+        "gross_share": gross_share,
+        "area_assumption_gross": (
+            "100 percent of full HRU area uses assigned dominant crop"
+        ),
+        "area_assumption_pi_i": (
+            "dominant-crop intersection area (crop_area_m2) when available; "
+            "otherwise full HRU acres"
+        ),
+        "method_gross": (
             "county gross value divided by reported acreage, then multiplied "
             "by full HRU acres"
+        ),
+        "method_pi_i": (
+            f"π_i = max({land_rent:g}, {gross_share:g} × gross_usd_per_acre) "
+            "× crop_area_acres"
         ),
         "mapping_definitions": RETURN_MAPPINGS,
         "hru_count": len(export),
         "hru_count_with_calculated_return": int(calculated.sum()),
         "hru_count_with_numeric_return": int(
             export["gross_return_usd"].notna().sum()
+        ),
+        "hru_count_land_rent_binds": int(
+            export["pi_i_basis"].eq("land rent binds").sum()
+        ),
+        "hru_count_gross_share_binds": int(
+            export["pi_i_basis"]
+            .astype(str)
+            .str.contains("of gross", regex=False)
+            .sum()
         ),
         "status_counts": {
             str(key): int(value)
@@ -346,6 +459,7 @@ def export_crop_return(
         "total_gross_return_usd": float(
             export["gross_return_usd"].sum()
         ),
+        "total_pi_i_usd": float(export["pi_i_usd"].sum()),
         "crop_type_summary": crop_type_summary,
         "fields": OUTPUT_FIELDS,
     }
@@ -363,6 +477,24 @@ def main() -> None:
     parser.add_argument("--cell-size", type=int, default=DEFAULT_CELL_SIZE)
     parser.add_argument("--crop-year", type=int, default=DEFAULT_CROP_YEAR)
     parser.add_argument("--report-year", type=int, default=DEFAULT_REPORT_YEAR)
+    parser.add_argument(
+        "--land-rent",
+        type=float,
+        default=DEFAULT_LAND_RENT_USD_PER_ACRE,
+        help=(
+            "cash land rent $/acre/year used in π_i "
+            f"(default: {DEFAULT_LAND_RENT_USD_PER_ACRE:g} from UC Davis studies)"
+        ),
+    )
+    parser.add_argument(
+        "--gross-share",
+        type=float,
+        default=DEFAULT_GROSS_SHARE,
+        help=(
+            "fraction of gross $/acre used in π_i "
+            f"(default: {DEFAULT_GROSS_SHARE:g})"
+        ),
+    )
     parser.add_argument("--exports", type=Path, default=DEFAULT_EXPORTS)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -376,9 +508,15 @@ def main() -> None:
     out_path = args.out or hru_crop_return_path(
         args.exports, args.layer, args.cell_size, args.report_year
     )
-    result = calculate_crop_return(crops, report_year=args.report_year)
+    result = calculate_crop_return(
+        crops,
+        report_year=args.report_year,
+        land_rent_usd_per_acre=args.land_rent,
+        gross_share=args.gross_share,
+    )
     outputs = export_crop_return(result, out_path, crop_path=crop_path)
     print(result["crop_return_status"].value_counts().to_string())
+    print(result["pi_i_basis"].value_counts().to_string())
     for output in outputs:
         print(f"Wrote {output}")
 

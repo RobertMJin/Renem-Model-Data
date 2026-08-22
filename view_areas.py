@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 import geopandas as gpd
+import pandas as pd
 
 from areas.common import (
     CRS_WGS84,
@@ -21,6 +23,7 @@ from areas.common import (
     load_hru_soils,
 )
 from areas.registry import list_layers
+from rainfall_patterns import load_rainfall_pattern_hru_table
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUT = ROOT / "georef" / "exports"
@@ -97,12 +100,30 @@ HRU_CROP_DEMAND_FIELDS = HRU_COMMON_FIELDS + [
     "crop_demand_status",
 ]
 
+RENEM_RESULTS_CSV = "renem_hru_results.csv"
+RENEM_SUMMARY_JSON = "renem_solution_summary.json"
+RENEM_TOOLTIP_FIELDS = [
+    "renem_selected",
+    "renem_eligible",
+    "renem_demand_af",
+    "renem_opportunity_usd",
+    "renem_annual_recharge_af",
+    "renem_annual_rebate_af",
+    "renem_rebate_usd",
+]
+
 HRU_CROP_RETURN_FIELDS = HRU_COMMON_FIELDS + [
     "crop_label",
     "crop_return_proxy",
     "crop_return_report_year",
     "gross_return_usd_per_acre",
     "gross_return_usd",
+    "crop_area_acres",
+    "land_rent_usd_per_acre",
+    "gross_share",
+    "pi_i_usd_per_acre",
+    "pi_i_usd",
+    "pi_i_basis",
     "crop_return_basis",
     "crop_return_status",
 ]
@@ -309,17 +330,17 @@ LAYER_REGISTRY: dict[str, LayerSpec] = {
         artifact="hru_crop_return",
         grid_cell_size=DEFAULT_GRID_CELL_SIZE,
         data_year=DEFAULT_CROP_RETURN_YEAR,
-        display_name="DWR GSA HRU gross crop value (USD)",
+        display_name="DWR GSA HRU compensation π_i (USD/year)",
         kind="hru_crop_return",
         explore_kwargs={
-            "column": "gross_return_usd",
-            "cmap": "YlGn",
+            "column": "pi_i_usd",
+            "cmap": "YlOrBr",
             "legend": True,
             "style_kwds": {"fillOpacity": 0.8, "weight": 0.15},
         },
         plot_kwargs={
-            "column": "gross_return_usd",
-            "cmap": "YlGn",
+            "column": "pi_i_usd",
+            "cmap": "YlOrBr",
             "edgecolor": "none",
             "legend": True,
         },
@@ -538,16 +559,193 @@ def _hru_top_display(
     return composed
 
 
-def save_map(path: Path, out_root: Path, layer_keys: list[str], crop_year: int) -> None:
+def load_renem_hru_results(solution_dir: Path) -> pd.DataFrame:
+    """Load per-HRU optimization outputs from a renem_optimize.py run directory."""
+    path = solution_dir / RENEM_RESULTS_CSV
+    if not path.exists():
+        raise FileNotFoundError(f"Missing {path}")
+    results = pd.read_csv(path)
+    if "hru_id" not in results.columns:
+        raise ValueError(f"{path} must contain hru_id")
+    rename = {
+        column: f"renem_{column}" if column != "hru_id" else column
+        for column in results.columns
+    }
+    return results.rename(columns=rename)
+
+
+def load_renem_solution_summary(solution_dir: Path) -> dict | None:
+    """Return run summary metadata when renem_solution_summary.json exists."""
+    path = solution_dir / RENEM_SUMMARY_JSON
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+def merge_renem_solution(
+    gdf: gpd.GeoDataFrame,
+    results: pd.DataFrame,
+) -> gpd.GeoDataFrame:
+    """Join ReNeM HRU results onto an HRU GeoDataFrame."""
+    if "hru_id" not in gdf.columns:
+        raise ValueError("ReNeM results require an HRU layer with hru_id")
+    drop_cols = [column for column in results.columns if column != "hru_id" and column in gdf.columns]
+    base = gdf.drop(columns=drop_cols, errors="ignore")
+    merged = base.merge(results, on="hru_id", how="left", validate="one_to_one")
+    return gpd.GeoDataFrame(merged, geometry="geometry", crs=gdf.crs)
+
+
+def add_renem_solution_layers(
+    map_view,
+    gdf: gpd.GeoDataFrame,
+    tooltip_fields: list[str],
+):
+    """Highlight selected infiltration HRUs on a folium map."""
+    if "renem_selected" not in gdf.columns:
+        return map_view
+
+    tooltip = [field for field in tooltip_fields if field in gdf.columns]
+    modeled = gdf[gdf["renem_selected"].notna()].copy()
+    if not modeled.empty:
+        print(
+            f"Adding ReNeM modeled HRUs layer: {len(modeled):,} HRU(s), "
+            f"{int((modeled['renem_selected'] == 1).sum())} selected"
+        )
+        map_view = modeled.explore(
+            m=map_view,
+            name="ReNeM modeled HRUs (selected vs not)",
+            column="renem_selected",
+            cmap=["#bdbdbd", "#d62728"],
+            categorical=True,
+            legend=True,
+            legend_kwds={"caption": "Selected for infiltration"},
+            tooltip=tooltip,
+            popup=tooltip,
+            style_kwds={"fillOpacity": 0.65, "weight": 0.5},
+        )
+
+    selected = gdf[gdf["renem_selected"] == 1].copy()
+    if not selected.empty:
+        print(f"Adding ReNeM selected sites overlay: {len(selected):,} HRU(s)")
+        map_view = selected.explore(
+            m=map_view,
+            name="ReNeM selected infiltration sites",
+            color="#d62728",
+            tooltip=tooltip,
+            popup=tooltip,
+            style_kwds={"fillOpacity": 0.9, "weight": 3.0, "color": "#1a1a1a"},
+        )
+    return map_view
+
+
+def _attach_rainfall_patterns(
+    gdf: gpd.GeoDataFrame,
+    rainfall_dir: Path,
+) -> tuple[gpd.GeoDataFrame, list[tuple[str, str]], list[str]]:
+    """Join rainfall pattern depths onto an HRU GeoDataFrame."""
+    if "hru_id" not in gdf.columns:
+        raise ValueError("Rainfall patterns require an HRU layer with hru_id")
+    attrs, visual_layers, tooltip_fields = load_rainfall_pattern_hru_table(
+        rainfall_dir
+    )
+    drop_cols = [c for c in attrs.columns if c != "hru_id" and c in gdf.columns]
+    base = gdf.drop(columns=drop_cols, errors="ignore")
+    merged = base.merge(attrs, on="hru_id", how="left")
+    return (
+        gpd.GeoDataFrame(merged, geometry="geometry", crs=gdf.crs),
+        visual_layers,
+        tooltip_fields,
+    )
+
+
+def save_map(
+    path: Path,
+    out_root: Path,
+    layer_keys: list[str],
+    crop_year: int,
+    rainfall_dir: Path | None = None,
+    renem_solution_dir: Path | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     loaded = _load_requested_layers(out_root, layer_keys, crop_year)
     hru_display = _hru_top_display(loaded)
+    rainfall_visuals: list[tuple[str, str]] = []
+    rainfall_tooltip_fields: list[str] = []
+
+    if rainfall_dir is not None:
+        if not hru_display:
+            raise RuntimeError(
+                "--rainfall-dir requires at least one HRU attribute layer"
+            )
+        # Attach rainfall onto every study-area HRU display so toggles share fields.
+        # Keep only HRUs present in the rainfall vectors so basin layers match the
+        # rainfall study extent.
+        updated: dict[str, tuple[gpd.GeoDataFrame, list[str], LayerSpec, str]] = {}
+        for layer_id, (display_gdf, tooltip_fields, top_spec, top_key) in hru_display.items():
+            enriched, rainfall_visuals, rainfall_tooltip_fields = (
+                _attach_rainfall_patterns(display_gdf, rainfall_dir)
+            )
+            rain_ids = set(
+                enriched.loc[enriched["rain_expected_mm_yr"].notna(), "hru_id"]
+                .astype(int)
+            )
+            if rain_ids:
+                before = len(enriched)
+                enriched = enriched[enriched["hru_id"].isin(rain_ids)].copy()
+                print(
+                    f"Filtered {layer_id} HRUs to rainfall extent: "
+                    f"{before:,} → {len(enriched):,}"
+                )
+            for field in rainfall_tooltip_fields:
+                if field not in tooltip_fields:
+                    tooltip_fields.append(field)
+            updated[layer_id] = (enriched, tooltip_fields, top_spec, top_key)
+            print(
+                f"Attached {len(rainfall_visuals)} rainfall layer(s) from {rainfall_dir} "
+                f"onto {layer_id}"
+            )
+        hru_display = updated
+
+    renem_results: pd.DataFrame | None = None
+    renem_summary: dict | None = None
+    if renem_solution_dir is not None:
+        if not hru_display:
+            raise RuntimeError(
+                "--renem-solution-dir requires at least one HRU attribute layer"
+            )
+        renem_results = load_renem_hru_results(renem_solution_dir)
+        renem_summary = load_renem_solution_summary(renem_solution_dir)
+        updated: dict[str, tuple[gpd.GeoDataFrame, list[str], LayerSpec, str]] = {}
+        for layer_id, (display_gdf, tooltip_fields, top_spec, top_key) in hru_display.items():
+            enriched = merge_renem_solution(display_gdf, renem_results)
+            for field in RENEM_TOOLTIP_FIELDS:
+                if field in enriched.columns and field not in tooltip_fields:
+                    tooltip_fields.append(field)
+            updated[layer_id] = (enriched, tooltip_fields, top_spec, top_key)
+            print(
+                f"Attached ReNeM solution from {renem_solution_dir} onto {layer_id} "
+                f"({int(enriched['renem_selected'].notna().sum()):,} modeled HRUs, "
+                f"{int((enriched['renem_selected'] == 1).sum()):,} selected)"
+            )
+        hru_display = updated
+        if renem_summary is not None:
+            print(
+                "ReNeM summary: "
+                f"objective={renem_summary.get('objective')}, "
+                f"z={renem_summary.get('z')}, "
+                f"recharge_af={renem_summary.get('annual_recharge_af')}"
+            )
+
     m = None
+    rainfall_geometry: gpd.GeoDataFrame | None = None
+    rainfall_tooltips: list[str] = []
 
     for key, spec, gdf in loaded:
         if spec.kind in HRU_ATTR_KINDS:
             display_gdf, tooltip_fields, _top_spec, _top_key = hru_display[spec.layer_id]
             gdf = display_gdf
+            rainfall_geometry = display_gdf
+            rainfall_tooltips = tooltip_fields
             kwargs = {
                 "name": spec.display_name or key,
                 **(spec.explore_kwargs or {}),
@@ -567,6 +765,29 @@ def save_map(path: Path, out_root: Path, layer_keys: list[str], crop_year: int) 
                 print(f"Adding grid layer {key}: {len(gdf):,} cells")
 
         m = gdf.explore(m=m, **kwargs)
+
+    if rainfall_geometry is not None and rainfall_visuals:
+        for name, field in rainfall_visuals:
+            if field not in rainfall_geometry.columns:
+                continue
+            print(f"Adding rainfall layer: {name}")
+            m = rainfall_geometry.explore(
+                m=m,
+                name=name,
+                column=field,
+                cmap="PuBu",
+                legend=True,
+                tooltip=rainfall_tooltips,
+                popup=rainfall_tooltips,
+                style_kwds={"fillOpacity": 0.75, "weight": 0.15},
+            )
+
+    if renem_results is not None and rainfall_geometry is not None:
+        m = add_renem_solution_layers(m, rainfall_geometry, rainfall_tooltips)
+    elif renem_results is not None and hru_display:
+        # No rainfall clip: use the first composed HRU display for overlay geometry.
+        display_gdf, tooltip_fields, _top_spec, _top_key = next(iter(hru_display.values()))
+        m = add_renem_solution_layers(m, display_gdf, tooltip_fields)
 
     if m is None:
         raise RuntimeError("No layers to display. Run extract_areas.py first.")
@@ -661,6 +882,24 @@ def main() -> None:
         metavar="FILE",
         help=f"save an interactive folium HTML map (default: {DEFAULT_MAP})",
     )
+    parser.add_argument(
+        "--rainfall-dir",
+        type=Path,
+        default=None,
+        help=(
+            "optional directory with rainfall_patterns.csv and "
+            "rainfall_pattern_vectors.csv; adds rainfall choropleths onto HRU layers"
+        ),
+    )
+    parser.add_argument(
+        "--renem-solution-dir",
+        type=Path,
+        default=None,
+        help=(
+            "optional directory with renem_hru_results.csv from renem_optimize.py; "
+            "highlights selected infiltration HRUs on the interactive map"
+        ),
+    )
     args = parser.parse_args()
 
     if args.list:
@@ -704,10 +943,27 @@ def main() -> None:
     if not args.view and args.map is None:
         parser.error("pass --view and/or --map")
 
+    if args.rainfall_dir is not None and args.view and args.map is None:
+        print(
+            "Note: --rainfall-dir is applied to interactive --map output; "
+            "matplotlib --view uses the top HRU module only."
+        )
+    if args.renem_solution_dir is not None and args.view and args.map is None:
+        print(
+            "Note: --renem-solution-dir is applied to interactive --map output only."
+        )
+
     if args.view:
         show_plot(args.out, layer_keys, crop_year=args.crop_year)
     if args.map is not None:
-        save_map(args.map, args.out, layer_keys, crop_year=args.crop_year)
+        save_map(
+            args.map,
+            args.out,
+            layer_keys,
+            crop_year=args.crop_year,
+            rainfall_dir=args.rainfall_dir,
+            renem_solution_dir=args.renem_solution_dir,
+        )
 
 
 if __name__ == "__main__":

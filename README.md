@@ -18,7 +18,7 @@ python generate_grid.py --layer pvhm       # build 120 m HRU grid
 python generate_hrus.py --layer pvhm       # HRU centroids
 python assign_crops.py --layer pvhm        # DWR crop mapping per HRU
 python crop_demand.py                      # annual ETo × Kc crop demand
-python crop_return.py                      # Monterey gross crop value
+python crop_return.py                      # gross value + π_i opportunity return
 python process_lidar.py                    # clipped DWR GSA ground elevation
 python assign_elevation.py                 # average elevation per DWR GSA HRU
 python extract_soils.py                    # extract SSURGO hydrologic soil groups
@@ -226,35 +226,46 @@ and
 
 ### `crop_return.py`
 
-Extrapolate 2024 Monterey County gross production values to HRUs under the
-current assumption that the assigned crop occupies the entire HRU:
+Extrapolate 2024 Monterey County gross production values to HRUs and build the
+opportunity-return / compensation benchmark π_i:
 
-`gross_return_usd = hru_area_acres × gross_return_usd_per_acre`
+```text
+gross_return_usd = hru_area_acres × gross_return_usd_per_acre
+π_i = max(land_rent, gross_share × gross_usd_per_acre) × crop_area_acres
+```
+
+Defaults: `land_rent = $2,700/acre/year` (UC Davis Central Coast cost studies)
+and `gross_share = 0.10`. Crop area is the dominant-crop intersection
+(`crop_area_m2`) when available.
 
 ```bash
 python crop_return.py
+python crop_return.py --land-rent 2700 --gross-share 0.10
 ```
 
 Detailed remote-sensing classes use the closest report grouping: `T-4` cole
 crops, `T-18` miscellaneous vegetables, `T-19` raspberry as a bush-berry
 proxy, `T-20` strawberry, and `T-30` combined lettuce and spinach. Broader DWR
 classes use documented county category proxies. `crop_return_basis` records the
-mapping used for every HRU, and the summary groups HRU count, per-acre rate,
-and total gross value by crop type. Missing crop assignments and class `X`
-receive zero gross crop value.
+gross mapping; `pi_i_basis` records whether land rent or the gross-share floor
+binds. Missing crop assignments and class `X` receive zero π_i.
 
-This metric is **gross production value, not profit or net grower return**; the
-county report does not deduct production, labor, regulatory, or water costs.
-Output files are `hru_120m_with_crop_return_2024.{geojson,csv}` plus a
-provenance summary. Source:
-[2024 Monterey County Crop & Livestock Report](https://www.countyofmonterey.gov/home/showpublisheddocument/146824/639185832863130000).
+Gross value is **production value, not profit**; π_i is the screening
+compensation benchmark used by `renem_optimize.py`. Output files are
+`hru_120m_with_crop_return_2024.{geojson,csv}` plus a provenance summary.
+Sources: [2024 Monterey County Crop & Livestock Report](https://www.countyofmonterey.gov/home/showpublisheddocument/146824/639185832863130000);
+[UC Davis strawberry cost study](https://coststudyfiles.ucdavis.edu/uploads/pub/2022/01/04/strawberrycentralcoastfinaldraft-121321.pdf);
+[UC Davis iceberg lettuce cost study](https://coststudyfiles.ucdavis.edu/uploads/cs_public/52/c9/52c99335-fcc8-44fe-9ce0-6a0bd5fbe006/2017headlettuce-final_-_5-25-2017.pdf).
 
-Both products are available as toggleable map layers:
+Both products are available as toggleable map layers. Add rainfall patterns from
+a subset PRISM directory with `--rainfall-dir` (HRUs are clipped to that
+rainfall extent):
 
 ```bash
 python view_areas.py \
   --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_demand,dwr_gsa_pajaro_hru_crop_return \
-  --map georef/exports/dwr_gsa_crop_demand_return_map.html
+  --rainfall-dir georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/prism_rainfall \
+  --map georef/exports/dwr_gsa_demand_return_rainfall_map.html
 ```
 
 ---
@@ -523,8 +534,11 @@ summary. The child graph is verified acyclic before writing.
 
 Create a focused interactive map and dataset from a polygon defined by three or
 more corner HRU IDs. HRUs are included when their centroids fall inside the
-convex hull of the corner-cell centroids. Available crop, elevation, soil, CN,
-and flow outputs are merged into the subset automatically.
+convex hull of the corner-cell centroids. Available crop, crop-demand,
+crop-return (including compensation π_i), elevation, soil, CN, and flow outputs
+are merged into the subset automatically. When
+`<out>/prism_rainfall/rainfall_pattern_vectors.csv` exists (or
+`--rainfall-dir` is set), rainfall pattern depths are joined as well.
 
 ```bash
 # Current four-corner selection
@@ -532,6 +546,10 @@ python view_hru_subset.py
 
 # Another selection
 python view_hru_subset.py --hru-ids 11840,9545,10746,10910
+
+# Explicit rainfall pattern directory
+python view_hru_subset.py \
+  --rainfall-dir georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/prism_rainfall
 ```
 
 The default selection contains 161 HRUs because these four IDs do not define
@@ -542,11 +560,13 @@ Outputs are written below
 `hru_120m/subsets/<corner_ids>/`: `hru_subset.geojson`, `hru_subset.csv`,
 `hru_subset.summary.json`, and `hru_subset_map.html`. Corner HRUs and the
 selection boundary are highlighted on the map. The HTML layer control toggles
-crop, elevation, soil, CN, and flow-direction coloring. Every visual layer
-carries the complete merged tooltip so HRU information remains available when
-other layers are hidden. Permanent labels at each HRU centroid show standard
-ESRI D8 direction codes: `E=1`, `SE=2`, `S=4`, `SW=8`, `W=16`, `NW=32`,
-`N=64`, `NE=128`, and `0` for sinks. The labels have their own map toggle.
+crop, annual water demand, compensation π_i, rainfall patterns (when present),
+elevation, soil, CN, and flow-direction coloring. Every visual layer carries
+the complete merged tooltip so HRU information remains available when other
+layers are hidden. Crop and flow legends use descriptive entries
+(`T-20: Strawberry`, `E (1)`) and are placed on the lower-left of the map.
+ESRI D8 direction codes in the flow legend: `E=1`, `SE=2`, `S=4`, `SW=8`,
+`W=16`, `NW=32`, `N=64`, `NE=128`, and `0` for sinks.
 
 ---
 
@@ -591,7 +611,7 @@ Useful options:
 | `--start-date`, `--end-date` | `2021-01-01`, `2025-12-31` | Inclusive ISO date range |
 | `--rain-threshold-mm` | `2` | Strict per-HRU daily threshold |
 | `--hru-fraction` | `0.8` | Required wet-HRU fraction |
-| `--precip-bin-mm` | `5` | Width of event-mean precipitation levels |
+| `--precip-bin-mm` | `2` | Width of event-mean precipitation levels |
 | `--request-delay` | `2` | Minimum seconds between new requests |
 | `--max-retries` | `2` | Retries after a failed request |
 | `--keep-archives` | off | Keep full-CONUS ZIP archives |
@@ -614,6 +634,66 @@ PRISM service documentation:
 
 ---
 
+### `rainfall_patterns.py`
+
+Build stratified k-medoid rainfall patterns from PRISM event vectors. Use
+this after `prism_rainfall.py`. See `rainfall-pattern.md` for the
+scenario-reduction rationale.
+
+Events are split by total volume into common / heavy / extreme strata
+(defaults: below 80th, 80–95th, at/above 95th percentile). Within each stratum,
+custom-distance k-medoids selects real historical events as patterns. Extreme
+events are kept individually by default (`--extreme-clusters 0`). Optional
+`--include-localized` adds intense low-coverage storms from
+`daily_precipitation.csv` that are not already basin-wide events.
+
+```bash
+python rainfall_patterns.py \
+  --rainfall-dir georef/exports/dwr_gsa_pajaro/hru_120m/prism_rainfall \
+  --include-localized \
+  --start-date 2021-01-01 \
+  --end-date 2025-12-31
+
+# Subset with separate output directory
+python rainfall_patterns.py \
+  --rainfall-dir georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/prism_rainfall \
+  --include-localized \
+  --start-date 2021-01-01 \
+  --end-date 2025-12-31 \
+  --out georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/prism_rainfall/patterns
+```
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `--rainfall-dir` | required | Directory with `rainfall_events.csv` and `rainfall_event_vectors.csv` |
+| `--common-clusters` | `4` | k-medoids in the common volume stratum |
+| `--heavy-clusters` | `2` | k-medoids in the heavy volume stratum |
+| `--extreme-clusters` | `0` | k-medoids in the extreme stratum; `0` keeps every extreme event |
+| `--common-percentile` | `80` | Volume percentile cut below which events are common |
+| `--extreme-percentile` | `95` | Volume percentile at/above which events are extreme |
+| `--weight-shape` / `--weight-volume` / `--weight-duration` / `--weight-coverage` | `1,1,0.5,0.5` | Composite distance weights |
+| `--include-localized` | off | Add intense low-coverage storms from daily grids |
+| `--localized-threshold-mm` | `25` | Per-HRU daily threshold for localized events |
+| `--localized-min-hrus` | `1` | Minimum HRUs above the localized threshold |
+| `--random-state` | `0` | RNG seed for k-medoids |
+| `--start-date`, `--end-date` | event span | Inclusive period used for events/year |
+| `--out` | `<rainfall-dir>` | Output directory |
+
+Outputs:
+
+- `rainfall_patterns.csv` — profile catalog with `stratum`, `medoid_event_id`,
+  `probability`, and events/year.
+- `rainfall_pattern_assignment.csv` — each event mapped to a profile id.
+- `rainfall_pattern_vectors.csv` — HRU vector per profile (medoid historical event).
+- `rainfall_pattern_summary.txt` — concise profile frequency summary.
+- `rainfall_patterns.summary.json` — provenance, validation snapshot, and parameters.
+
+Frequency is `event_count / inclusive_period_years`, where period years are
+`(end_date - start_date + 1) / 365.25`. Probability is
+`event_count / total_events`.
+
+---
+
 ### `view_areas.py`
 
 View one or more cached area boundaries and grids on a map.
@@ -627,6 +707,7 @@ python view_areas.py [OPTIONS]
 | `--layers` | comma-separated `str` | `dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crops` | Viewable layer keys (see table below) |
 | `--out` | `Path` | `georef/exports` | Directory with cached exports |
 | `--crop-year` | `int` | `2023` | Water year for HRU crop layers |
+| `--rainfall-dir` | `Path` | — | Optional rainfall pattern directory; adds rainfall choropleths and clips HRUs to that extent |
 | `--list` | flag | — | List viewable layer keys and exit |
 | `--view` | flag | — | Show a matplotlib window |
 | `--map` | `Path` (optional) | `georef/exports/areas_map.html` when flag present | Save interactive folium HTML map |
@@ -648,6 +729,10 @@ python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_cn --map georef/
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_flow --map georef/exports/dwr_gsa_flow_map.html
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_demand --map georef/exports/dwr_gsa_crop_demand_map.html
 python view_areas.py --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_return --map georef/exports/dwr_gsa_crop_return_map.html
+python view_areas.py \
+  --layers dwr_gsa_pajaro,dwr_gsa_pajaro_hru_crop_demand,dwr_gsa_pajaro_hru_crop_return \
+  --rainfall-dir georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/prism_rainfall \
+  --map georef/exports/dwr_gsa_demand_return_rainfall_map.html
 python view_areas.py --layers pvhm,dwr_gsa_pajaro_hru_crops --map --crop-year 2023
 ```
 
@@ -669,7 +754,11 @@ python view_areas.py --layers pvhm,dwr_gsa_pajaro_hru_crops --map --crop-year 20
 | `dwr_gsa_pajaro_hru_cn` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_cn.geojson` | HRUs colored by `CN_s` |
 | `dwr_gsa_pajaro_hru_flow` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_flow.geojson` | HRUs colored by D8 flow direction |
 | `dwr_gsa_pajaro_hru_crop_demand` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crop_demand_2025.geojson` | HRUs colored by annual crop demand (acre-ft) |
-| `dwr_gsa_pajaro_hru_crop_return` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crop_return_2024.geojson` | HRUs colored by gross production value |
+| `dwr_gsa_pajaro_hru_crop_return` | `dwr_gsa_pajaro/hru_120m/hru_120m_with_crop_return_2024.geojson` | HRUs colored by compensation π_i (USD/year) |
+
+With `--rainfall-dir`, expected annual rainfall and each amount profile (when
+there are at most 20 profiles) are added as toggleable choropleths on the same
+HRU geometries.
 
 Interactive maps include an expanded layer control. Requested HRU modules are
 independently toggleable and drawn in the order given to `--layers`. With one
@@ -781,4 +870,31 @@ Each rainfall profile would be the center of the cluster
 -> naively: count # of times the rainfall occurs in a year/total number of years
 
 set CN gap to be infeasible for those that cannot be converted to inflitration lands -> all calibratible ok, all non calibratable no
-Public vs Private? -> Land ownership later on if necessary
+
+
+Data Science: Determine which characteristics drive z to be higher/lower based on the normal gurobi model
+Preferred rainfall scenarios: stratified custom-distance k-medoids
+(`rainfall_patterns.py`; see rainfall-pattern.md).
+
+Include urban demand for water cost as well as non-crop fields – find source
+
+1. Data
+Daily PRISM precipitation (2021–2025) at 161 HRU centroids in the study subset.
+
+2. Event definition
+A “wet day” is when ≥80% of HRUs get >2 mm. Consecutive wet days form one rainfall event. That gave 102 events. Each event is an HRU vector of total storm rainfall (mm).
+
+3. Severity strata (so extremes aren’t lost)
+Events ranked by total volume across HRUs:
+
+Common — below 80th percentile (~81 events) → clustered into 4 patterns
+Heavy — 80th–95th (~15 events) → 2 patterns
+Extreme — at/above 95th (~6 events) → kept all 6 as separate scenarios
+4. Clustering method
+Within each stratum (except extremes kept individually), k-medoids with a custom distance that mixes:
+
+spatial footprint (where rain fell)
+log-transformed storm volume (how much)
+duration
+spatial coverage
+Medoid = an actual observed storm, not a mean of several storms.
