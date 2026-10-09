@@ -1,0 +1,61 @@
+{
+  "source_events": "georef/exports/dwr_gsa_pajaro/hru_120m/prism_rainfall/rainfall_events.csv",
+  "source_event_vectors": "georef/exports/dwr_gsa_pajaro/hru_120m/prism_rainfall/rainfall_event_vectors.csv",
+  "source_daily": "georef/exports/dwr_gsa_pajaro/hru_120m/prism_rainfall/daily_precipitation.csv",
+  "start_date": "2021-01-01",
+  "end_date": "2025-12-31",
+  "years": 4.999315537303217,
+  "event_count": 101,
+  "basin_event_count": 101,
+  "localized_event_count": 0,
+  "include_localized": true,
+  "localized_threshold_mm": 25.0,
+  "localized_min_hrus": 1,
+  "profile_count": 12,
+  "validation": {
+    "full_mean_event_mm": 28.794364561513078,
+    "reduced_mean_event_mm": 28.622659939190108,
+    "full_mean_volume_mm": 563102.5933649499,
+    "reduced_mean_volume_mm": 559744.7377708019,
+    "hru_mean_abs_error_mm": 0.5502569482852057,
+    "hru_mean_rel_error": 0.019502014703749477,
+    "full_p95_mean_mm": 99.20049159758221,
+    "reduced_max_medoid_mean_mm": 156.41256015636995,
+    "probability_sum": 1.0
+  },
+  "outputs": {
+    "assignment": "rainfall_pattern_assignment.csv",
+    "catalog": "rainfall_patterns.csv",
+    "centroid_vectors": "rainfall_pattern_vectors.csv",
+    "summary": "rainfall_pattern_summary.txt"
+  },
+  "mode": "stratified_medoids",
+  "n_events": 101,
+  "n_patterns": 12,
+  "stratum_cuts": {
+    "common_max_volume_mm": 944658.7671737671,
+    "extreme_min_volume_mm": 1953133.5873599052,
+    "common_percentile": 80.0,
+    "extreme_percentile": 95.0
+  },
+  "stratum_counts": {
+    "common": 80,
+    "heavy": 15,
+    "extreme": 6
+  },
+  "clusters_requested": {
+    "common": 4,
+    "heavy": 2,
+    "extreme": 0
+  },
+  "distance_weights": {
+    "shape": 1.0,
+    "volume": 1.0,
+    "duration": 0.5,
+    "coverage": 0.5
+  },
+  "probability_definition": "event_count / total_events",
+  "frequency_definition": "event_count / inclusive_period_years",
+  "pattern_definition": "medoid historical event HRU accumulation vector (mm), not a mean",
+  "random_state": 0
+}

@@ -1,0 +1,26 @@
+{
+  "hru_count": 19556,
+  "crs_geometry": "EPSG:3310",
+  "crs_centroid_xy": "EPSG:3310",
+  "crs_centroid_lonlat": "EPSG:4326",
+  "columns": [
+    "hru_id",
+    "centroid_x",
+    "centroid_y",
+    "centroid_lon",
+    "centroid_lat",
+    "geometry",
+    "cell_id",
+    "row",
+    "col",
+    "cell_size_m"
+  ],
+  "centroid_x_range": [
+    -166022.302,
+    -143929.269
+  ],
+  "centroid_y_range": [
+    -132845.276,
+    -108530.122
+  ]
+}

@@ -1,0 +1,58 @@
+"Non-MLRA Soil Survey Area"|"CA053"|"Monterey County, California"||04/01/1972 00:00:00|"certified, major components"|09/08/2025 21:28:33|"The SSS certified the data population for all map units, and concurred with correlation of all projects mentioned, as they were documented in Soil Survey Area Legend(s) and in the Project Correlation table.
+
+These changes were made to the database as a result of the Project titled ""MLRA 15 - Evaluation of Los Osos clay loam soils in MLRA 15"":
+Former symbols - Nationalmusym  Former map unit name  Published symbol -Nationalmusym  Correlated map unit name  
+LmEa - 2tb85 Los Osos clay loam, 15 to 30 percent slopes, MLRA 15 LmE - 2yrgj Los Osos clay loam, 15 to 30 percent slopes, cool 
+LmFa - 2tb8k Los Osos clay loam, 30 to 50 percent slopes, MLRA 15 LmF - 2yrgd Los Osos clay loam, 30 to 50 percent slopes, cool 
+LmGa - 2tb8l Los Osos clay loam, 50 to 75 percent slopes, MLRA 15 LmG - 2yrgg Los Osos clay loam, 50 to 75 percent slopes, cool 
+
+These changes were also made:
+1)  The GdF2tb6n-Gaviota sandy loam, 30 to 75 percent slopes"" mapunit was edited and improved. The name of the project ""MLRA 20 and 15 - geomorphic and climate data review for CA673"" indicates what was edited.
+2)  The EaA2tyyj-Elder sandy loam, 0 to 2 percent slopes, MLRA 14"" mapunit was edited and improved. The name of the project ""MLRA 20 and 15 - geomorphic and climate data review for CA673"" indicates what was edited.
+
+This dataset also contains the following changes:
+
+A complete set of interpretations have been run. New and/or revised interpretations with this export are:
+	FOR - Windthrow Hazard (New for FY20)
+	FOR - Mechanical Planting Suitability 
+	FOR - Mechanical Site Preparation (Deep) 
+	FOR - Mechanical Site Preparation (Surface) 
+	FOR - Potential Erosion Hazard (Off-Road/Off-Trail) 
+"|"14082"|"92774"|"92675"
+"Non-MLRA Soil Survey Area"|"CA069"|"San Benito County, California"||12/01/1965 00:00:00|"certified, major components"|08/29/2025 04:55:27|"The SSS certified the data population for all map units, and concurred with correlation of all projects mentioned, as they were documented in Soil Survey Area Legend(s) and in the Project Correlation table.
+
+These changes were made to the database as a result of the Project titled ""MLRA 15 - Evaluation of Los Osos clay loam soils in MLRA 15"":
+Former symbols - Nationalmusym  Former map unit name  Published symbol -Nationalmusym  Correlated map unit name 
+LoEesa - 2tb85 Los Osos clay loam, 15 to 30 percent slopes, MLRA 15 LoEes - 2yrgk Los Osos clay loam, 15 to 30 percent slopes 
+LoFesa - 2tb8k Los Osos clay loam, 30 to 50 percent slopes, MLRA 15 LoFes - 2yrgf Los Osos clay loam, 30 to 50 percent slopes 
+
+This dataset also contains the following changes:
+
+A complete set of interpretations have been run. New and/or revised interpretations with this export are:
+	FOR - Windthrow Hazard (New for FY20)
+	FOR - Mechanical Planting Suitability 
+	FOR - Mechanical Site Preparation (Deep) 
+	FOR - Mechanical Site Preparation (Surface) 
+	FOR - Potential Erosion Hazard (Off-Road/Off-Trail) 
+"|"14085"|"90586"|"90487"
+"Non-MLRA Soil Survey Area"|"CA087"|"Santa Cruz County, California"||05/01/1976 00:00:00|"certified, major components"|08/29/2025 07:21:48|"The SSS certified the data population for all map units, and concurred with correlation of all projects mentioned, as they were documented in Soil Survey Area Legend(s) and in the Project Correlation table.
+
+This dataset also contains the following changes:
+
+1)  The 1292tyyj-Elder sandy loam, 0 to 2 percent slopes, MLRA 14"" mapunit was edited and improved. The name of the project ""MLRA 20 and 15 - geomorphic and climate data review for CA673"" indicates what was edited.
+2)  The 1302tyyh-Elder sandy loam, 2 to 9 percent slopes, MLRA 14"" mapunit was edited and improved. The name of the project ""MLRA 20 and 15 - geomorphic and climate data review for CA673"" indicates what was edited.
+
+These changes were made to the database as a result of the Project titled ""MLRA 15 - Evaluation of Los Osos clay loam soils in MLRA 15"":
+Former symbols - Nationalmusym  Former map unit name  Published symbol -Nationalmusym  Correlated map unit name 
+147a - 2tb83 Los Osos loam, 15 to 30 percent slopes, MLRA 15 147 - 2yrg7 Los Osos loam, 15 to 30 percent slopes, moist 
+148a - h9f7 Los Osos loam, 30 to 50 percent slopes 148 - 2yrg9 Los Osos loam, 30 to 50 percent slopes, moist 
+LoFesa - 2tb8k Los Osos clay loam, 30 to 50 percent slopes, MLRA 15 LoFes - 2yrgf Los Osos clay loam, 30 to 50 percent slopes 
+LoGesa - 2tb8l Los Osos clay loam, 50 to 75 percent slopes, MLRA 15 LoGes - 2yrgh Los Osos clay loam, 50 to 75 percent slopes
+
+A complete set of interpretations have been run. New and/or revised interpretations with this export are:
+	FOR - Windthrow Hazard (New for FY20)
+	FOR - Mechanical Planting Suitability 
+	FOR - Mechanical Site Preparation (Deep) 
+	FOR - Mechanical Site Preparation (Surface) 
+	FOR - Potential Erosion Hazard (Off-Road/Off-Trail) 
+"|"14087"|"90657"|"90558"

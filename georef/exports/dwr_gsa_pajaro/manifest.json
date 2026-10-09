@@ -1,0 +1,44 @@
+{
+  "layer_id": "dwr_gsa_pajaro",
+  "name": "DWR GSA - Corralitos Pajaro Valley",
+  "boundary_bounds": {
+    "label": "boundary",
+    "crs_utm": "EPSG:26910",
+    "crs_wgs84": "EPSG:4326",
+    "utm": {
+      "min_easting": -121.868,
+      "min_northing": 36.808,
+      "max_easting": -121.617,
+      "max_northing": 37.026
+    },
+    "wgs84": {
+      "west": -121.867845,
+      "south": 36.807598,
+      "east": -121.616614,
+      "north": 37.026472
+    }
+  },
+  "bbox_bounds": {
+    "label": "bbox",
+    "crs_utm": "EPSG:26910",
+    "crs_wgs84": "EPSG:4326",
+    "utm": {
+      "min_easting": -121.868,
+      "min_northing": 36.808,
+      "max_easting": -121.617,
+      "max_northing": 37.026
+    },
+    "wgs84": {
+      "west": -121.867845,
+      "south": 36.807598,
+      "east": -121.616614,
+      "north": 37.026472
+    }
+  },
+  "source": "https://gis.water.ca.gov/arcgis/rest/services/Boundaries/i03_Groundwater_Sustainability_Agencies/FeatureServer/0",
+  "where": "Basin_Subbasin_Number = '3-002.01'",
+  "basin_subbasin_number": "3-002.01",
+  "note": "Pajaro Valley uses a GSP Alternative and is not in i03_Groundwater_Sustainability_Plan_Areas; this is the exclusive GSA boundary for PV Water.",
+  "gsp_areas_service": "https://gis.water.ca.gov/arcgis/rest/services/Boundaries/i03_Groundwater_Sustainability_Plan_Areas/FeatureServer/0",
+  "feature_count": 1
+}

@@ -1,0 +1,19 @@
+{
+  "source_hrus": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m.geojson",
+  "source_elevation_raster": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/elevation/ground_elevation_10m.tif",
+  "hru_count": 19556,
+  "hru_count_with_elevation": 19448,
+  "hru_count_without_elevation": 108,
+  "mean_coverage": 0.8957778022090407,
+  "elevation_mean_range_m": [
+    0.093,
+    454.476
+  ],
+  "fields": [
+    "elevation_mean_m",
+    "elevation_min_m",
+    "elevation_max_m",
+    "elevation_pixel_count",
+    "elevation_coverage"
+  ]
+}

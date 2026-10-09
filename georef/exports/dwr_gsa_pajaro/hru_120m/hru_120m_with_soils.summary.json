@@ -1,0 +1,27 @@
+{
+  "source_soils": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/soils/hydrologic_soil_groups.geojson",
+  "hru_count": 19556,
+  "hru_count_with_soil": 19466,
+  "hru_count_without_soil": 90,
+  "mean_soil_coverage": 0.9916293075105312,
+  "hydrologic_groups": {
+    "A": 6381,
+    "C": 6260,
+    "D": 5246,
+    "B": 665,
+    "C/D": 451,
+    "Not rated": 323,
+    "A/D": 140,
+    "NaN": 90
+  },
+  "assignment": "hydrologic group with greatest summed intersection area",
+  "fields": [
+    "hydgrp",
+    "soil_color",
+    "soil_area_m2",
+    "soil_frac",
+    "soil_coverage_m2",
+    "soil_coverage_frac",
+    "soil_group_count"
+  ]
+}

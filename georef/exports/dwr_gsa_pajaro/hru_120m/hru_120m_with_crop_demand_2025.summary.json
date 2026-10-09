@@ -1,0 +1,59 @@
+{
+  "source_crop_hrus": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m_with_crops_2023.geojson",
+  "source_eto_raster": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/evapotranpiration/eto_20250101_20251231_v1.tif",
+  "eto_sampling": "bilinear interpolation at HRU polygon centroid",
+  "area_assumption": "100 percent of full HRU area uses assigned dominant crop",
+  "kc_basis": "screening default; replace with --kc-config",
+  "kc_by_dwr_crop_code": {
+    "R": 1.05,
+    "P": 0.95,
+    "G": 0.85,
+    "T": 0.85,
+    "F": 0.85,
+    "C": 0.65,
+    "D": 0.75,
+    "V": 0.55,
+    "YP": 0.4,
+    "I": 0.2,
+    "UL": 0.8,
+    "U": 0.3,
+    "X": 0.0
+  },
+  "kc_references": [
+    "https://cimis-legacy.water.ca.gov/Content/PDF/21427-KcAgronomicGrassandVeg.pdf",
+    "https://cimis-legacy.water.ca.gov/Content/PDF/21428-KcTreesandVines.pdf"
+  ],
+  "warning": "Constant broad-class Kc values are a screening scenario. Use crop- and growth-stage-specific Kc curves for irrigation design.",
+  "hru_count": 19556,
+  "hru_count_with_eto": 19556,
+  "hru_count_with_numeric_demand": 19556,
+  "eto_status_counts": {
+    "full bilinear support": 17929,
+    "partial bilinear support": 1627
+  },
+  "hru_count_with_calculated_demand": 12920,
+  "status_counts": {
+    "calculated": 12920,
+    "no crop; zero demand": 6636
+  },
+  "eto_annual_range_mm": [
+    1013.082,
+    1127.169
+  ],
+  "total_crop_demand_m3": 133005682.30200002,
+  "total_crop_demand_acre_ft": 107829.461234,
+  "fields": [
+    "hru_area_m2",
+    "eto_year",
+    "eto_annual_mm",
+    "eto_valid_days",
+    "eto_spatial_support",
+    "eto_status",
+    "kc",
+    "kc_basis",
+    "etc_annual_mm",
+    "crop_demand_m3",
+    "crop_demand_acre_ft",
+    "crop_demand_status"
+  ]
+}

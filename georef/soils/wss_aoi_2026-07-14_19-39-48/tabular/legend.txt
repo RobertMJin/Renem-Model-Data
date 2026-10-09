@@ -1,0 +1,3 @@
+"Non-MLRA Soil Survey Area"|"CA053"|"Monterey County, California"|2127521|"Davis, CA"|"Detailed Soil Map Legend"||"Natural Resources Conservation Service"|24000|||||"14082"
+"Non-MLRA Soil Survey Area"|"CA069"|"San Benito County, California"|864865|"Davis, CA"|"Detailed Soil Map Legend"||"Natural Resources Conservation Service"|20000|||||"14085"
+"Non-MLRA Soil Survey Area"|"CA087"|"Santa Cruz County, California"|286707|"Davis, CA"|"Detailed Soil Map Legend"||"Natural Resources Conservation Service"|24000|||||"14087"

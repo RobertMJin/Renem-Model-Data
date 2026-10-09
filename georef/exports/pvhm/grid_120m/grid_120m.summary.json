@@ -1,0 +1,15 @@
+{
+  "cell_size_m": 120,
+  "cell_count": 27584,
+  "crs": "EPSG:26910",
+  "envelope_m": {
+    "min_easting": 599022.759,
+    "min_northing": 4074173.709,
+    "max_easting": 628269.341,
+    "max_northing": 4103426.003,
+    "width": 29246.582,
+    "height": 29252.294
+  },
+  "total_area_km2": 387.625,
+  "nominal_cell_area_m2": 14400
+}

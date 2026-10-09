@@ -1,0 +1,23 @@
+{
+  "source_hrus": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m_with_elevation.geojson",
+  "elevation_field": "elevation_mean_m",
+  "hru_count": 19556,
+  "hru_count_with_elevation": 19448,
+  "hru_count_routed": 18980,
+  "sink_count": 576,
+  "source_count": 8965,
+  "max_parents": 8,
+  "duplicate_cell_hrus": 6,
+  "neighbourhood": "D8 (8 directions), steepest strictly-downhill descent",
+  "acyclic": true,
+  "fields": [
+    "elevation_mean_m",
+    "flow_dir",
+    "flow_to_hru_id",
+    "flow_drop_m",
+    "flow_from_hru_ids",
+    "flow_from_count",
+    "is_sink",
+    "is_source"
+  ]
+}

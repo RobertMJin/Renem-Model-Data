@@ -1,0 +1,71 @@
+{
+  "layer_id": "pvhm",
+  "name": "PVHM model extent",
+  "boundary_bounds": {
+    "label": "boundary",
+    "crs_utm": "EPSG:26910",
+    "crs_wgs84": "EPSG:4326",
+    "utm": {
+      "min_easting": 599022.759,
+      "min_northing": 4074173.709,
+      "max_easting": 628269.341,
+      "max_northing": 4103426.003
+    },
+    "wgs84": {
+      "west": -121.887752,
+      "south": 36.807226,
+      "east": -121.561116,
+      "north": 37.071429
+    }
+  },
+  "bbox_bounds": {
+    "label": "bbox",
+    "crs_utm": "EPSG:26910",
+    "crs_wgs84": "EPSG:4326",
+    "utm": {
+      "min_easting": 579546.298,
+      "min_northing": 4054861.94,
+      "max_easting": 632523.719,
+      "max_northing": 4107839.36
+    },
+    "wgs84": {
+      "west": -122.110215,
+      "south": 36.630096,
+      "east": -121.508513,
+      "north": 37.113508
+    }
+  },
+  "source": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/PVHM2024.shp",
+  "data_release": "https://doi.org/10.5066/P9LWQX18",
+  "notes": {
+    "boundary": "Active onshore model cells only (ACTIVE_MOD = 1).",
+    "bbox": "Full rectangular MODFLOW grid including inactive padding."
+  },
+  "modelgeoref_corners": {
+    "upper_left": {
+      "lat": 36.885699,
+      "lon": -122.107332,
+      "easting": 579546.298,
+      "northing": 4082564.419
+    },
+    "upper_right": {
+      "lat": 37.110744,
+      "lon": -121.792905,
+      "easting": 607248.777,
+      "northing": 4107839.36
+    },
+    "lower_right": {
+      "lat": 36.857869,
+      "lon": -121.513379,
+      "easting": 604821.24,
+      "northing": 4054861.94
+    },
+    "lower_left": {
+      "lat": 36.633548,
+      "lon": -121.827543,
+      "easting": 632523.719,
+      "northing": 4080136.882
+    }
+  },
+  "active_field": "ACTIVE_MOD"
+}

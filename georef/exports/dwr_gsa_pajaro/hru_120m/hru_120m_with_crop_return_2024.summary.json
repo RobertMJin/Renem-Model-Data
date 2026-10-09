@@ -1,0 +1,292 @@
+{
+  "source_crop_hrus": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m_with_crops_2023.geojson",
+  "source_crop_report": "https://www.countyofmonterey.gov/home/showpublisheddocument/146824/639185832863130000",
+  "source_land_rent": "UC Davis Cost and Returns Studies, Central Coast (strawberry 2021; iceberg lettuce 2017): $2,700/acre/year land rent",
+  "source_land_rent_urls": [
+    "https://coststudyfiles.ucdavis.edu/uploads/pub/2022/01/04/strawberrycentralcoastfinaldraft-121321.pdf",
+    "https://coststudyfiles.ucdavis.edu/uploads/cs_public/52/c9/52c99335-fcc8-44fe-9ce0-6a0bd5fbe006/2017headlettuce-final_-_5-25-2017.pdf"
+  ],
+  "report_year": 2024,
+  "metric_gross": "gross production value; not revenue net of grower costs or profit",
+  "metric_pi_i": "opportunity return / compensation benchmark ($/year): max(land_rent, gross_share \u00d7 gross_usd_per_acre) \u00d7 crop_area_acres",
+  "land_rent_usd_per_acre": 2700.0,
+  "gross_share": 0.1,
+  "area_assumption_gross": "100 percent of full HRU area uses assigned dominant crop",
+  "area_assumption_pi_i": "dominant-crop intersection area (crop_area_m2) when available; otherwise full HRU acres",
+  "method_gross": "county gross value divided by reported acreage, then multiplied by full HRU acres",
+  "method_pi_i": "\u03c0_i = max(2700, 0.1 \u00d7 gross_usd_per_acre) \u00d7 crop_area_acres",
+  "mapping_definitions": {
+    "NO_CROP": {
+      "crop_proxy": "No crop classification",
+      "usd_per_acre": 0.0,
+      "basis": "unclassified HRU; zero crop value"
+    },
+    "X": {
+      "crop_proxy": "Unclassified / no crop",
+      "usd_per_acre": 0.0,
+      "basis": "DWR unclassified class; zero crop value"
+    },
+    "T-4": {
+      "crop_proxy": "Cole crops",
+      "usd_per_acre": 12729.102678004823,
+      "basis": "weighted report crops"
+    },
+    "T-18": {
+      "crop_proxy": "Miscellaneous vegetables",
+      "usd_per_acre": 4345.12315270936,
+      "basis": "report crop"
+    },
+    "T-19": {
+      "crop_proxy": "Raspberry",
+      "usd_per_acre": 77907.36842105263,
+      "basis": "report proxy for bush berries"
+    },
+    "T-20": {
+      "crop_proxy": "Strawberry",
+      "usd_per_acre": 93623.42342342342,
+      "basis": "report crop"
+    },
+    "T-30": {
+      "crop_proxy": "Lettuce and spinach",
+      "usd_per_acre": 13528.25598201381,
+      "basis": "weighted report crops"
+    },
+    "T": {
+      "crop_proxy": "All vegetable crops",
+      "usd_per_acre": 12925.816856505666,
+      "basis": "report category proxy"
+    },
+    "V": {
+      "crop_proxy": "Wine grapes",
+      "usd_per_acre": 3844.722222222222,
+      "basis": "report crop"
+    },
+    "G": {
+      "crop_proxy": "Grain and hay crops",
+      "usd_per_acre": 302.9520295202952,
+      "basis": "weighted report crops"
+    },
+    "F": {
+      "crop_proxy": "Non-rangeland field crops",
+      "usd_per_acre": 707.8242229367631,
+      "basis": "derived report category proxy"
+    },
+    "P": {
+      "crop_proxy": "Alfalfa hay",
+      "usd_per_acre": 681.4285714285714,
+      "basis": "report proxy for pasture"
+    },
+    "C": {
+      "crop_proxy": "Lemon",
+      "usd_per_acre": 14414.285714285714,
+      "basis": "report proxy for citrus and subtropical"
+    },
+    "D": {
+      "crop_proxy": "Miscellaneous fruit and nuts",
+      "usd_per_acre": 3992.619926199262,
+      "basis": "report category proxy"
+    },
+    "YP": {
+      "crop_proxy": "Young perennial",
+      "usd_per_acre": 1996.309963099631,
+      "basis": "50 percent of deciduous proxy; screening assumption"
+    },
+    "I": {
+      "crop_proxy": "Idle land",
+      "usd_per_acre": 0.0,
+      "basis": "non-producing land assumption"
+    },
+    "U": {
+      "crop_proxy": "Urban",
+      "usd_per_acre": 0.0,
+      "basis": "non-agricultural land assumption"
+    },
+    "UL": {
+      "crop_proxy": "Urban landscape",
+      "usd_per_acre": 0.0,
+      "basis": "non-agricultural land assumption"
+    }
+  },
+  "hru_count": 19556,
+  "hru_count_with_calculated_return": 12920,
+  "hru_count_with_numeric_return": 19556,
+  "hru_count_land_rent_binds": 12097,
+  "hru_count_gross_share_binds": 823,
+  "status_counts": {
+    "calculated": 12920,
+    "no crop; zero return": 6636
+  },
+  "total_gross_return_usd": 589822007.06,
+  "total_pi_i_usd": 83761293.72999999,
+  "crop_type_summary": [
+    {
+      "crop_type": "T",
+      "crop_proxy": "All vegetable crops",
+      "hru_count": 5662,
+      "gross_return_usd_per_acre": 12925.82,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 258686684.42000002,
+      "total_pi_i_usd": 28919739.0
+    },
+    {
+      "crop_type": "U",
+      "crop_proxy": "Urban",
+      "hru_count": 3147,
+      "gross_return_usd_per_acre": 0.0,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 0.0,
+      "total_pi_i_usd": 21876762.09
+    },
+    {
+      "crop_type": "T-20",
+      "crop_proxy": "Strawberry",
+      "hru_count": 809,
+      "gross_return_usd_per_acre": 93623.42,
+      "pi_i_usd_per_acre": 9362.34,
+      "total_gross_return_usd": 269648162.12,
+      "total_pi_i_usd": 17057458.03
+    },
+    {
+      "crop_type": "D",
+      "crop_proxy": "Miscellaneous fruit and nuts",
+      "hru_count": 839,
+      "gross_return_usd_per_acre": 3992.62,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 11836990.42,
+      "total_pi_i_usd": 3370933.68
+    },
+    {
+      "crop_type": "T-30",
+      "crop_proxy": "Lettuce and spinach",
+      "hru_count": 463,
+      "gross_return_usd_per_acre": 13528.26,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 22184208.61,
+      "total_pi_i_usd": 3124033.18
+    },
+    {
+      "crop_type": "T-4",
+      "crop_proxy": "Cole crops",
+      "hru_count": 340,
+      "gross_return_usd_per_acre": 12729.1,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 15407623.68,
+      "total_pi_i_usd": 2239895.75
+    },
+    {
+      "crop_type": "G",
+      "crop_proxy": "Grain and hay crops",
+      "hru_count": 452,
+      "gross_return_usd_per_acre": 302.95,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 485653.72,
+      "total_pi_i_usd": 2205349.5300000003
+    },
+    {
+      "crop_type": "I",
+      "crop_proxy": "Idle land",
+      "hru_count": 548,
+      "gross_return_usd_per_acre": 0.0,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 0.0,
+      "total_pi_i_usd": 1810142.95
+    },
+    {
+      "crop_type": "T-18",
+      "crop_proxy": "Miscellaneous vegetables",
+      "hru_count": 284,
+      "gross_return_usd_per_acre": 4345.12,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 4370842.3,
+      "total_pi_i_usd": 1629950.95
+    },
+    {
+      "crop_type": "UL",
+      "crop_proxy": "Urban landscape",
+      "hru_count": 98,
+      "gross_return_usd_per_acre": 0.0,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 0.0,
+      "total_pi_i_usd": 584139.3199999998
+    },
+    {
+      "crop_type": "P",
+      "crop_proxy": "Alfalfa hay",
+      "hru_count": 109,
+      "gross_return_usd_per_acre": 681.43,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 260302.50999999998,
+      "total_pi_i_usd": 399488.82
+    },
+    {
+      "crop_type": "V",
+      "crop_proxy": "Wine grapes",
+      "hru_count": 119,
+      "gross_return_usd_per_acre": 3844.72,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 1564861.7799999998,
+      "total_pi_i_usd": 323800.66000000003
+    },
+    {
+      "crop_type": "T-19",
+      "crop_proxy": "Raspberry",
+      "hru_count": 14,
+      "gross_return_usd_per_acre": 77907.37,
+      "pi_i_usd_per_acre": 7790.74,
+      "total_gross_return_usd": 3882978.2600000002,
+      "total_pi_i_usd": 144263.62
+    },
+    {
+      "crop_type": "C",
+      "crop_proxy": "Lemon",
+      "hru_count": 28,
+      "gross_return_usd_per_acre": 14414.29,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 1436842.2999999998,
+      "total_pi_i_usd": 55597.51
+    },
+    {
+      "crop_type": "YP",
+      "crop_proxy": "Young perennial",
+      "hru_count": 8,
+      "gross_return_usd_per_acre": 1996.31,
+      "pi_i_usd_per_acre": 2700.0,
+      "total_gross_return_usd": 56856.94,
+      "total_pi_i_usd": 19738.64
+    },
+    {
+      "crop_type": "NO_CROP",
+      "crop_proxy": "No crop classification",
+      "hru_count": 6103,
+      "gross_return_usd_per_acre": 0.0,
+      "pi_i_usd_per_acre": 0.0,
+      "total_gross_return_usd": 0.0,
+      "total_pi_i_usd": 0.0
+    },
+    {
+      "crop_type": "X",
+      "crop_proxy": "Unclassified / no crop",
+      "hru_count": 533,
+      "gross_return_usd_per_acre": 0.0,
+      "pi_i_usd_per_acre": 0.0,
+      "total_gross_return_usd": 0.0,
+      "total_pi_i_usd": 0.0
+    }
+  ],
+  "fields": [
+    "hru_area_acres",
+    "crop_area_m2",
+    "crop_area_acres",
+    "crop_return_report_year",
+    "crop_return_proxy",
+    "gross_return_usd_per_acre",
+    "gross_return_usd",
+    "land_rent_usd_per_acre",
+    "gross_share",
+    "pi_i_usd_per_acre",
+    "pi_i_usd",
+    "pi_i_basis",
+    "crop_return_basis",
+    "crop_return_status"
+  ]
+}

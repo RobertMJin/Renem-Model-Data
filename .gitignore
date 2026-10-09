@@ -1,7 +1,23 @@
 .venv
-georef/*
 .DS_Store
 areas/__pycache__/*
 *.laz
 *__pycache__/*
 /tests/*
+
+# USGS lidar tiles (~4 GB). Ground elevation is already in
+# georef/exports/dwr_gsa_pajaro/elevation/ and the HRU tables.
+georef/lidar/
+
+# Over GitHub's 100 MB file limit. The model reads the derived HRU tables
+# and rainfall patterns instead. Restore the PRISM daily table with:
+#   gunzip -k georef/exports/dwr_gsa_pajaro/hru_120m/prism_rainfall/daily_precipitation.csv.gz
+georef/evapotranpiration/
+georef/soils/**/cinterp.txt
+georef/exports/**/daily_precipitation.csv
+georef/exports/**/prism_rainfall/cache/
+georef/exports/dwr_gsa_all_layers.html
+georef/exports/dwr_gsa_pajaro/hru_120m_map.html
+
+# Gurobi dumps written by renem_optimize.py
+*.lp

@@ -1,0 +1,140 @@
+{
+  "status": 2,
+  "status_name": 2,
+  "objective": 25455.894768000002,
+  "z": 0.0,
+  "n_selected": 36,
+  "selected_hru_ids": [
+    934,
+    938,
+    940,
+    941,
+    950,
+    954,
+    960,
+    961,
+    962,
+    968,
+    974,
+    975,
+    980,
+    988,
+    989,
+    990,
+    993,
+    9566,
+    9567,
+    9571,
+    9575,
+    9577,
+    9596,
+    10749,
+    10754,
+    10770,
+    10771,
+    10772,
+    10774,
+    10800,
+    10801,
+    10803,
+    10806,
+    11010,
+    11826,
+    11829
+  ],
+  "V_af": 328.7923349738062,
+  "sourcing_cost": 0.0,
+  "annual_recharge_af": 378.3158530261903,
+  "annual_rebate_af": 0.0,
+  "g_basin": 1000,
+  "g_effective": 10.0625,
+  "max_water_sourcing_volume_basin": 33300.0,
+  "max_water_sourcing_volume_effective": 335.08125,
+  "x_max_effective": 108,
+  "n_model": 161,
+  "n_basin": 16000,
+  "params": {
+    "fp": 346,
+    "cp": 310,
+    "phi": 1.0,
+    "budget": 20000,
+    "g": 1000,
+    "x_min": 0,
+    "x_max": null,
+    "z_bar": 1.0,
+    "alpha": 0.2,
+    "eta": 0.044,
+    "fixed_cost": 1,
+    "opportunity_scale": 1.0,
+    "default_cn_s": 85.0,
+    "basin_hru_count": 16000,
+    "max_water_sourcing_volume": 33300.0,
+    "cost_pieces": [
+      {
+        "a": 0.0,
+        "b": 0.0,
+        "name": "D-6 recycled water deliveries"
+      },
+      {
+        "a": 229.0,
+        "b": -286250.0,
+        "name": "D-7 conservation"
+      },
+      {
+        "a": 572.0,
+        "b": -2430000.0,
+        "name": "S-22 Harkins Slough upgrades"
+      },
+      {
+        "a": 801.0,
+        "b": -4090250.0,
+        "name": "R-6 recycled water storage"
+      },
+      {
+        "a": 1145.0,
+        "b": -6842250.0,
+        "name": "S-2 Watsonville Slough recharge"
+      },
+      {
+        "a": 1259.0,
+        "b": -7891050.0,
+        "name": "S-3 College Lake pipeline"
+      },
+      {
+        "a": 1602.0,
+        "b": -11869850.0,
+        "name": "S-1 Murphy Crossing recharge"
+      },
+      {
+        "a": 1717.0,
+        "b": -13261350.0,
+        "name": "R-11 and S-11"
+      },
+      {
+        "a": 2862.0,
+        "b": -47952250.0,
+        "name": "G-3 groundwater demineralization"
+      },
+      {
+        "a": 3319.0,
+        "b": -59605750.0,
+        "name": "S-4 expanded College Lake"
+      },
+      {
+        "a": 3892.0,
+        "b": -75363250.0,
+        "name": "SEA-1 desalination"
+      },
+      {
+        "a": 4006.0,
+        "b": -79353250.0,
+        "name": "S-5 Bolsa de San Cayetano"
+      }
+    ],
+    "time_limit": 120.0,
+    "mip_gap": 0.01,
+    "g_effective": 10.0625,
+    "max_water_sourcing_volume_effective": 335.08125
+  },
+  "subset_csv": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/subsets/11840_9545_10746_10910/hru_subset.csv"
+}

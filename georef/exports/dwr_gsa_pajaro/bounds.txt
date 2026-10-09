@@ -1,0 +1,8 @@
+# DWR GSA - Corralitos Pajaro Valley
+layer_id=dwr_gsa_pajaro
+
+## Boundary envelope
+west=-121.867845, south=36.807598, east=-121.616614, north=37.026472
+
+## Bounding box
+west=-121.867845, south=36.807598, east=-121.616614, north=37.026472

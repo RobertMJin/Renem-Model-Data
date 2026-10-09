@@ -1,0 +1,17 @@
+Period: 2021-01-01 through 2025-12-31
+Years (inclusive span / 365.25): 4.9993
+Rainfall Events: 101
+Profile mode: stratified_medoids
+Precipitation Profiles:
+[profile 1 | common | common-1 (event 13, ≈5.8 mm) | medoid_event=13 | count=27 | p=0.2673 | 5.401/year]
+[profile 2 | common | common-2 (event 99, ≈5.9 mm) | medoid_event=99 | count=8 | p=0.0792 | 1.600/year]
+[profile 3 | common | common-3 (event 80, ≈18.9 mm) | medoid_event=80 | count=20 | p=0.1980 | 4.001/year]
+[profile 4 | common | common-4 (event 85, ≈22.9 mm) | medoid_event=85 | count=25 | p=0.2475 | 5.001/year]
+[profile 5 | heavy | heavy-1 (event 27, ≈53.1 mm) | medoid_event=27 | count=9 | p=0.0891 | 1.800/year]
+[profile 6 | heavy | heavy-2 (event 36, ≈89.8 mm) | medoid_event=36 | count=6 | p=0.0594 | 1.200/year]
+[profile 7 | extreme | extreme-1 (event 12, ≈99.9 mm) | medoid_event=12 | count=1 | p=0.0099 | 0.200/year]
+[profile 8 | extreme | extreme-2 (event 35, ≈101.9 mm) | medoid_event=35 | count=1 | p=0.0099 | 0.200/year]
+[profile 9 | extreme | extreme-3 (event 60, ≈109.7 mm) | medoid_event=60 | count=1 | p=0.0099 | 0.200/year]
+[profile 10 | extreme | extreme-4 (event 19, ≈118.1 mm) | medoid_event=19 | count=1 | p=0.0099 | 0.200/year]
+[profile 11 | extreme | extreme-5 (event 5, ≈132.8 mm) | medoid_event=5 | count=1 | p=0.0099 | 0.200/year]
+[profile 12 | extreme | extreme-6 (event 32, ≈156.4 mm) | medoid_event=32 | count=1 | p=0.0099 | 0.200/year]

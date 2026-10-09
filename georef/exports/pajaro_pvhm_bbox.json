@@ -1,0 +1,70 @@
+{
+  "source": "USGS PVHM2024 georef/PVHM2024.shp",
+  "data_release": "https://doi.org/10.5066/P9LWQX18",
+  "notes": {
+    "full_model_grid": "Rectangular MODFLOW domain including inactive padding. Matches modelgeoref.txt.",
+    "active_modeled_area": "Tighter envelope of onshore + offshore active cells only."
+  },
+  "modelgeoref_corners": {
+    "upper_left": {
+      "lat": 36.885699,
+      "lon": -122.107332,
+      "easting": 579546.298,
+      "northing": 4082564.419
+    },
+    "upper_right": {
+      "lat": 37.110744,
+      "lon": -121.792905,
+      "easting": 607248.777,
+      "northing": 4107839.36
+    },
+    "lower_right": {
+      "lat": 36.857869,
+      "lon": -121.513379,
+      "easting": 604821.24,
+      "northing": 4054861.94
+    },
+    "lower_left": {
+      "lat": 36.633548,
+      "lon": -121.827543,
+      "easting": 632523.719,
+      "northing": 4080136.882
+    }
+  },
+  "bounding_boxes": [
+    {
+      "label": "full_model_grid",
+      "crs_utm": "EPSG:26910",
+      "crs_wgs84": "EPSG:4326",
+      "utm": {
+        "min_easting": 579546.298,
+        "min_northing": 4054861.94,
+        "max_easting": 632523.719,
+        "max_northing": 4107839.36
+      },
+      "wgs84": {
+        "west": -122.107326,
+        "south": 36.633548,
+        "east": -121.513379,
+        "north": 37.110744
+      }
+    },
+    {
+      "label": "active_modeled_area",
+      "crs_utm": "EPSG:26910",
+      "crs_wgs84": "EPSG:4326",
+      "utm": {
+        "min_easting": 587306.8,
+        "min_northing": 4072403.987,
+        "max_easting": 628269.341,
+        "max_northing": 4103426.003
+      },
+      "wgs84": {
+        "west": -122.020757,
+        "south": 36.792529,
+        "east": -121.561116,
+        "north": 37.071429
+      }
+    }
+  ]
+}

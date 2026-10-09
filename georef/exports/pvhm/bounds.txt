@@ -1,0 +1,8 @@
+# PVHM model extent
+layer_id=pvhm
+
+## Boundary envelope
+west=-121.887752, south=36.807226, east=-121.561116, north=37.071429
+
+## Bounding box
+west=-122.110215, south=36.630096, east=-121.508513, north=37.113508

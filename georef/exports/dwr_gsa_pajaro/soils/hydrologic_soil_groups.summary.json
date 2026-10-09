@@ -1,0 +1,20 @@
+{
+  "source_export": "georef/soils/wss_aoi_2026-07-14_19-39-48",
+  "source_polygons": "georef/soils/wss_aoi_2026-07-14_19-39-48/spatial/soilmu_a_aoi.shp",
+  "source_ratings": "georef/soils/wss_aoi_2026-07-14_19-39-48/thematic/rating16523399.csv",
+  "rating": "Hydrologic Soil Group",
+  "aggregation_method": "Dominant Component",
+  "layer_id": "dwr_gsa_pajaro",
+  "polygon_count": 1372,
+  "mapunit_count": 119,
+  "hydrologic_groups": {
+    "C": 448,
+    "D": 424,
+    "A": 411,
+    "B": 56,
+    "C/D": 15,
+    "Not rated": 10,
+    "A/D": 8
+  },
+  "crs_export": "EPSG:4326"
+}

@@ -1,0 +1,154 @@
+{
+  "source_crops": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m_with_crops_2023.geojson",
+  "source_soils": "/Users/robertjin/Documents/GitHub/Renem/Renem-Model-Data/georef/exports/dwr_gsa_pajaro/hru_120m/hru_120m_with_soils.geojson",
+  "hru_count": 19556,
+  "hru_count_calculated": 12760,
+  "cn_l_reduction": 5,
+  "dual_hsg_policy": "undrained",
+  "status": {
+    "calculated": 12760,
+    "missing crop": 6103,
+    "unmapped crop": 533,
+    "missing or unrated soil": 160
+  },
+  "dwr_to_tr55_mapping": {
+    "R": {
+      "cover_id": "row_crops_sr_good",
+      "table": "2-2b",
+      "cover": "Row crops; straight row; good condition",
+      "cn": {
+        "A": 67,
+        "B": 78,
+        "C": 85,
+        "D": 89
+      }
+    },
+    "P": {
+      "cover_id": "pasture_fair",
+      "table": "2-2c",
+      "cover": "Pasture, grassland, or range; fair condition",
+      "cn": {
+        "A": 49,
+        "B": 69,
+        "C": 79,
+        "D": 84
+      }
+    },
+    "G": {
+      "cover_id": "small_grain_sr_good",
+      "table": "2-2b",
+      "cover": "Small grain; straight row; good condition",
+      "cn": {
+        "A": 63,
+        "B": 75,
+        "C": 83,
+        "D": 87
+      }
+    },
+    "T": {
+      "cover_id": "row_crops_sr_good",
+      "table": "2-2b",
+      "cover": "Row crops; straight row; good condition",
+      "cn": {
+        "A": 67,
+        "B": 78,
+        "C": 85,
+        "D": 89
+      }
+    },
+    "F": {
+      "cover_id": "row_crops_sr_good",
+      "table": "2-2b",
+      "cover": "Row crops; straight row; good condition",
+      "cn": {
+        "A": 67,
+        "B": 78,
+        "C": 85,
+        "D": 89
+      }
+    },
+    "C": {
+      "cover_id": "woods_grass_good",
+      "table": "2-2c",
+      "cover": "Woods-grass combination (orchard or tree farm); good condition",
+      "cn": {
+        "A": 32,
+        "B": 58,
+        "C": 72,
+        "D": 79
+      }
+    },
+    "D": {
+      "cover_id": "woods_grass_good",
+      "table": "2-2c",
+      "cover": "Woods-grass combination (orchard or tree farm); good condition",
+      "cn": {
+        "A": 32,
+        "B": 58,
+        "C": 72,
+        "D": 79
+      }
+    },
+    "V": {
+      "cover_id": "woods_grass_good",
+      "table": "2-2c",
+      "cover": "Woods-grass combination (orchard or tree farm); good condition",
+      "cn": {
+        "A": 32,
+        "B": 58,
+        "C": 72,
+        "D": 79
+      }
+    },
+    "YP": {
+      "cover_id": "woods_grass_good",
+      "table": "2-2c",
+      "cover": "Woods-grass combination (orchard or tree farm); good condition",
+      "cn": {
+        "A": 32,
+        "B": 58,
+        "C": 72,
+        "D": 79
+      }
+    },
+    "I": {
+      "cover_id": "fallow_cr_good",
+      "table": "2-2b",
+      "cover": "Fallow; crop residue cover; good condition",
+      "cn": {
+        "A": 74,
+        "B": 83,
+        "C": 88,
+        "D": 90
+      }
+    },
+    "U": {
+      "cover_id": "residential_quarter_acre",
+      "table": "2-2a",
+      "cover": "Residential district; 1/4-acre lots; 38% impervious",
+      "cn": {
+        "A": 61,
+        "B": 75,
+        "C": 83,
+        "D": 87
+      }
+    },
+    "UL": {
+      "cover_id": "open_space_good",
+      "table": "2-2a",
+      "cover": "Open space; grass cover >75%; good condition",
+      "cn": {
+        "A": 39,
+        "B": 61,
+        "C": 74,
+        "D": 80
+      }
+    },
+    "X": null
+  },
+  "formulae": {
+    "S_s_inch": "1000 / CN_s - 10",
+    "CN_l": "CN_s - 5",
+    "S_l_inch": "1000 / CN_l - 10"
+  }
+}

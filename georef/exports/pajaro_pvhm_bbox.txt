@@ -1,0 +1,13 @@
+# Pajaro Valley Hydrologic Model (PVHM) bounding boxes
+# Source: georef/PVHM2024.shp
+# CRS: NAD83 UTM Zone 10N (EPSG:26910)
+
+## Full model grid (use this for a rectangular study extent)
+west=-122.107326, south=36.633548, east=-121.513379, north=37.110744
+min_easting=579546.298, min_northing=4054861.94
+max_easting=632523.719, max_northing=4107839.36
+
+## Active modeled area (onshore + offshore only)
+west=-122.020757, south=36.792529, east=-121.561116, north=37.071429
+min_easting=587306.8, min_northing=4072403.987
+max_easting=628269.341, max_northing=4103426.003

@@ -26,8 +26,8 @@
     {"name": "SEA-1 desalination", "a": 3892.0, "b": -75363250.0},
     {"name": "S-5 Bolsa de San Cayetano", "a": 4006.0, "b": -79353250.0}
   ],
-  "basin_hru_count": 16000,
+  "basin_hru_count": 19556,
   "max_water_sourcing_volume": 33300.0,
-  "time_limit": 120.0,
+  "time_limit": 200,
   "mip_gap": 0.01
 }
